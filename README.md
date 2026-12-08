@@ -39,11 +39,30 @@ Las clases que dependen de la línea de producto están completas en `src/data/t
 
 El sitio es estático. El cliente arma una **solicitud de pedido** (productos, opciones y cantidades), completa sus datos en `/checkout` y el sitio abre WhatsApp con el pedido escrito y un código `IMP-AAAAMMDD-XXXX`. No hay cobros en línea: el asesor responde con el presupuesto formal. Si un producto tiene `price`, se muestra como precio de referencia.
 
-## Cuentas de cliente
+## Cuentas y roles (Supabase)
 
-Páginas en `src/pages/cuenta/`: `ingresar`, `registro`, `recuperar` y `cuenta` (datos del cliente e historial de solicitudes). Con sesión iniciada, el checkout se completa solo con los datos de la cuenta. La navbar muestra "Ingresar" o las iniciales del cliente.
+Backend: proyecto Supabase **implanmed** (`fxwboosshoobtizsgijk`, región us-east-1). El esquema está versionado en `supabase/migrations/`.
 
-**Todavía no hay backend.** Las páginas usan la interfaz `AuthProvider` de `src/scripts/auth.ts`. El proveedor actual es de demostración: guarda las cuentas solo en el navegador del visitante, y las páginas lo avisan con un recuadro amarillo. Para pasar a producción hay que implementar `AuthProvider` contra el backend elegido y cambiar la línea `export const auth = ...`; las páginas no cambian. La recuperación de contraseña en modo demo no envía correos.
+| Rol | Puede |
+| --- | --- |
+| `usuario` | Registrarse, editar sus datos, enviar solicitudes y ver su historial con el estado. |
+| `soporte` | Lo anterior + ver todos los clientes y solicitudes, cambiar estados y dejar notas internas en `/panel`. |
+| `admin` | Lo anterior + asignar roles y eliminar solicitudes. No puede quitarse su propio rol. |
+
+Los permisos los aplica la base de datos (RLS y permisos por columna), no la interfaz. Todo registro nuevo entra como `usuario`, aunque el cliente envíe otro rol.
+
+Páginas: `/cuenta/ingresar`, `/cuenta/registro`, `/cuenta/recuperar`, `/cuenta/nueva-clave`, `/cuenta` y `/panel`. Código en `src/scripts/auth.ts` (cuentas y funciones del equipo) y `src/scripts/supabase.ts` (cliente, cargado solo donde se usa). La URL y la clave *publishable* van en el código porque son públicas por diseño; se pueden cambiar con las variables de `.env.example`.
+
+### Pasos pendientes en el panel de Supabase
+
+1. **Primer administrador.** Regístrate en `/cuenta/registro`, confirma el correo y ejecuta en el *SQL Editor*:
+   ```sql
+   update public.profiles set role = 'admin' where email = 'tu-correo@dominio.com';
+   ```
+   Desde ahí, los demás roles se asignan en `/panel` → Usuarios.
+2. **Correo (SMTP).** El correo incluido en Supabase solo envía a los miembros del proyecto y con un límite bajo por hora. Para que cualquier cliente reciba la confirmación y la recuperación de contraseña, configura un SMTP propio en *Authentication → Emails → SMTP Settings* (Resend, Brevo, Gmail Workspace, etc.).
+3. **URLs.** En *Authentication → URL Configuration*: *Site URL* = la URL de producción en Vercel, y en *Redirect URLs* agrega `https://<tu-dominio>/**` (y `http://localhost:4321/**` para desarrollo).
+4. Opcional: activar *Leaked password protection* en *Authentication → Providers → Email*.
 
 ## CMS (blog y catálogo)
 

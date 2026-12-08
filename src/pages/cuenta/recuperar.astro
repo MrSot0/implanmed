@@ -20,10 +20,6 @@ import { waLink } from '../../data/site';
   <div data-sent hidden tabindex="-1" class="flex flex-col gap-4 text-[0.92rem] leading-relaxed text-slate-700 outline-none">
     <p class="flex items-center gap-2.5 font-bold text-verde-texto"><Icon name="check" size={20} /> Solicitud recibida</p>
     <p data-sent-text></p>
-    <p data-sent-demo hidden class="rounded-xl bg-slate-50 px-4 py-3 text-[0.85rem]">
-      En el modo demostración no se envían correos. Si olvidaste la contraseña de una cuenta de prueba, crea una nueva o
-      escríbenos por WhatsApp.
-    </p>
     <a href={waLink('Hola, necesito ayuda para recuperar el acceso a mi cuenta en el sitio web.')} target="_blank" rel="noopener" class:list={[btn.whatsapp, 'self-start']}>
       <BrandIcon name="whatsapp" size={20} /> Pedir ayuda por WhatsApp
     </a>
@@ -35,7 +31,7 @@ import { waLink } from '../../data/site';
 </AuthShell>
 
 <script>
-  import { auth } from '../../scripts/auth';
+  import { auth, AuthError } from '../../scripts/auth';
   import { validateForm, showFormError, setBusy } from '../../scripts/forms';
 
   const form = document.getElementById('recuperar') as HTMLFormElement;
@@ -48,16 +44,15 @@ import { waLink } from '../../data/site';
     setBusy(form, true, 'Enviando...');
     try {
       await auth.requestReset(email.value.trim());
-    } catch {
+    } catch (err) {
       setBusy(form, false);
-      showFormError(form, 'No pudimos enviar el enlace. Intenta de nuevo en unos minutos.');
+      showFormError(form, err instanceof AuthError ? err.message : 'No pudimos enviar el enlace. Intenta de nuevo en unos minutos.');
       return;
     }
     const sent = document.querySelector<HTMLElement>('[data-sent]')!;
     // El mismo mensaje exista o no la cuenta, para no revelar qué correos están registrados.
     sent.querySelector('[data-sent-text]')!.textContent =
       `Si ${email.value.trim()} tiene una cuenta, recibirás un correo con el enlace en los próximos minutos. Revisa también la carpeta de spam.`;
-    sent.querySelector<HTMLElement>('[data-sent-demo]')!.hidden = auth.mode !== 'demo';
     form.hidden = true;
     sent.hidden = false;
     sent.focus();

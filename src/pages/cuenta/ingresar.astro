@@ -12,13 +12,11 @@ import { btn, form, link } from '../../data/ui';
       <input id="l-email" name="email" type="email" autocomplete="email" required class={form.input} />
     </div>
     <PasswordField id="l-pass" label="Contraseña" autocomplete="current-password" />
-    <div class="flex flex-wrap items-center justify-between gap-3 text-[0.88rem]">
-      <label class="flex items-center gap-2 text-slate-700">
-        <input type="checkbox" name="remember" checked class="size-4 accent-morado" /> Mantener la sesión abierta
-      </label>
+    <div class="-mt-1 flex justify-end text-[0.88rem]">
       <a href={url('/cuenta/recuperar')} data-keep-email class={link}>¿Olvidaste tu contraseña?</a>
     </div>
     <p data-form-error hidden role="alert" class={form.error}></p>
+    <button type="button" data-resend hidden class:list={[link, 'self-start text-[0.88rem]']}>Reenviar el correo de confirmación</button>
     <button type="submit" class={btn.submit}>INGRESAR</button>
   </form>
   <p class="border-t border-slate-100 pt-5 text-center text-[0.9rem] text-slate-600">
@@ -49,17 +47,28 @@ import { btn, form, link } from '../../data/ui';
   });
 
   const form = document.getElementById('login') as HTMLFormElement;
+  const resend = document.querySelector<HTMLButtonElement>('[data-resend]')!;
+  resend.addEventListener('click', async () => {
+    try {
+      await auth.resendConfirmation(email.value);
+      showFormError(form, `Te reenviamos el enlace de confirmación a ${email.value.trim()}.`);
+    } catch (err) {
+      showFormError(form, err instanceof AuthError ? err.message : 'No pudimos reenviar el correo.');
+    }
+    resend.hidden = true;
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!validateForm(form)) return;
     const data = new FormData(form);
     setBusy(form, true, 'Ingresando...');
     try {
-      await auth.signIn(String(data.get('email')), String(data.get('l-pass')), data.get('remember') === 'on');
+      await auth.signIn(String(data.get('email')), String(data.get('l-pass')));
       location.href = done;
     } catch (err) {
       setBusy(form, false);
       showFormError(form, err instanceof AuthError ? err.message : 'No pudimos ingresar. Intenta de nuevo.');
+      resend.hidden = !(err instanceof AuthError && err.code === 'email-not-confirmed');
       const pass = document.getElementById('l-pass') as HTMLInputElement;
       pass.value = '';
       pass.focus();

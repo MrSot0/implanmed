@@ -1,6 +1,7 @@
 ---
 import AuthShell from '../../components/AuthShell.astro';
 import PasswordField from '../../components/PasswordField.astro';
+import Icon from '../../components/Icon.astro';
 import { url } from '../../data/url';
 import { btn, form, link } from '../../data/ui';
 import { PASSWORD_MIN } from '../../scripts/auth';
@@ -76,6 +77,11 @@ const legend = 'mb-1 text-xs font-bold tracking-[0.14em] text-slate-400';
     <p data-form-error hidden role="alert" class={form.error}></p>
     <button type="submit" class={btn.submit}>CREAR CUENTA</button>
   </form>
+  <div data-confirm hidden tabindex="-1" class="flex flex-col gap-3 text-[0.92rem] leading-relaxed text-slate-700 outline-none">
+    <p class="flex items-center gap-2.5 text-[1.05rem] font-bold text-verde-texto"><Icon name="mail" size={20} /> Revisa tu correo</p>
+    <p>Te enviamos un enlace a <strong data-confirm-email></strong>. Ábrelo para activar tu cuenta; después podrás ingresar.</p>
+    <p class="text-[0.85rem] text-slate-500">Si no llega en unos minutos, revisa la carpeta de spam o pide otro enlace desde la página de ingreso.</p>
+  </div>
   <p class="border-t border-slate-100 pt-5 text-center text-[0.9rem] text-slate-600">
     ¿Ya tienes cuenta? <a href={url('/cuenta/ingresar')} data-keep-next class="font-bold text-morado hover:underline">Ingresa</a>
   </p>
@@ -139,7 +145,7 @@ const legend = 'mb-1 text-xs font-bold tracking-[0.14em] text-slate-400';
     const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()]));
     setBusy(form, true, 'Creando cuenta...');
     try {
-      await auth.signUp(
+      const account = await auth.signUp(
         {
           nombre: d.nombre,
           doc: d.doc.toUpperCase(),
@@ -151,6 +157,14 @@ const legend = 'mb-1 text-xs font-bold tracking-[0.14em] text-slate-400';
         },
         pass.value,
       );
+      if (!account) {
+        const box = document.querySelector<HTMLElement>('[data-confirm]')!;
+        box.querySelector('[data-confirm-email]')!.textContent = d.email;
+        form.hidden = true;
+        box.hidden = false;
+        box.focus();
+        return;
+      }
       location.href = done === url('/cuenta') ? `${url('/cuenta')}?bienvenida=1` : done;
     } catch (err) {
       setBusy(form, false);

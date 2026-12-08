@@ -1,0 +1,69 @@
+---
+import AuthShell from '../../components/AuthShell.astro';
+import PasswordField from '../../components/PasswordField.astro';
+import { url } from '../../data/url';
+import { btn, form, link } from '../../data/ui';
+import { PASSWORD_MIN } from '../../scripts/auth';
+---
+
+<AuthShell title="Nueva contraseña" heading="Nueva contraseña" intro="Elige la contraseña que usarás desde ahora para ingresar.">
+  <p data-checking class="text-[0.9rem] text-slate-500">Verificando el enlace...</p>
+
+  <form id="nueva-clave" hidden novalidate class="flex flex-col gap-[18px]">
+    <PasswordField id="n-pass" label="Contraseña nueva" autocomplete="new-password" minlength={PASSWORD_MIN} hint={`Mínimo ${PASSWORD_MIN} caracteres, con letras y números.`} />
+    <PasswordField id="n-pass2" label="Repite la contraseña" autocomplete="new-password" />
+    <p data-form-error hidden role="alert" class={form.error}></p>
+    <button type="submit" class={btn.submit}>GUARDAR CONTRASEÑA</button>
+  </form>
+
+  <div data-expired hidden class="flex flex-col gap-3 text-[0.92rem] leading-relaxed text-slate-700">
+    <p class="font-bold text-slate-900">El enlace no es válido o ya expiró.</p>
+    <p>Los enlaces de recuperación sirven una sola vez y por tiempo limitado. Pide uno nuevo.</p>
+    <a href={url('/cuenta/recuperar')} class:list={[btn.primary, 'self-start']}>Pedir otro enlace</a>
+  </div>
+
+  <p class="border-t border-slate-100 pt-5 text-center text-[0.9rem] text-slate-600">
+    <a href={url('/cuenta/ingresar')} class={link}>Volver a ingresar</a>
+  </p>
+</AuthShell>
+
+<script>
+  import { auth, AuthError, passwordProblem } from '../../scripts/auth';
+  import { validateForm, showFormError, setBusy } from '../../scripts/forms';
+  import { url } from '../../data/url';
+
+  const form = document.getElementById('nueva-clave') as HTMLFormElement;
+  const pass = document.getElementById('n-pass') as HTMLInputElement;
+  const pass2 = document.getElementById('n-pass2') as HTMLInputElement;
+
+  // El cliente de Supabase canjea el código del enlace y abre una sesión de recuperación.
+  const account = await auth.refresh().catch(() => null);
+  document.querySelector<HTMLElement>('[data-checking]')!.hidden = true;
+  if (account) {
+    form.hidden = false;
+    pass.focus();
+  } else {
+    document.querySelector<HTMLElement>('[data-expired]')!.hidden = false;
+  }
+
+  function check() {
+    pass.setCustomValidity(pass.value ? passwordProblem(pass.value) : '');
+    pass2.setCustomValidity(pass2.value && pass2.value !== pass.value ? 'Las contraseñas no coinciden.' : '');
+  }
+  pass.addEventListener('input', check);
+  pass2.addEventListener('input', check);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    check();
+    if (!validateForm(form)) return;
+    setBusy(form, true, 'Guardando...');
+    try {
+      await auth.updatePassword(pass.value);
+      location.href = `${url('/cuenta')}?clave=1`;
+    } catch (err) {
+      setBusy(form, false);
+      showFormError(form, err instanceof AuthError ? err.message : 'No pudimos guardar la contraseña.');
+    }
+  });
+</script>

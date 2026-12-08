@@ -101,7 +101,8 @@ export function variantLabel(variant: Record<string, string>) {
 
 export function newOrderCode(date = new Date()) {
   const d = date.toISOString().slice(0, 10).replace(/-/g, '');
-  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rand = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => abc[n % abc.length]).join('');
   return `IMP-${d}-${rand}`;
 }
 

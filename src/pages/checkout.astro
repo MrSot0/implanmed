@@ -127,7 +127,7 @@ import { btn, form, link } from '../data/ui';
   // Con sesión iniciada, se completan los datos guardados en la cuenta.
   const me = auth.current();
   if (me) {
-    const prefill: Record<string, string | undefined> = {
+    const prefill: Record<string, string | null | undefined> = {
       'c-nombre': me.nombre,
       'c-doc': me.doc,
       'c-tel': me.telefono,
@@ -146,7 +146,7 @@ import { btn, form, link } from '../data/ui';
   } else {
     document.querySelector<HTMLAnchorElement>('[data-login]')!.search = `?next=${encodeURIComponent(location.pathname)}`;
   }
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!validateForm(form)) return;
     const customer: Record<string, string> = {};
@@ -156,7 +156,14 @@ import { btn, form, link } from '../data/ui';
     const order = { code, createdAt: new Date().toISOString(), items, customer };
     saveOrder(order);
     const wa = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(orderMessage(order))}`;
+    // WhatsApp se abre antes de cualquier espera para que el navegador no bloquee la ventana.
     window.open(wa, '_blank', 'noopener');
+    if (me) {
+      const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      btn.disabled = true;
+      // Con cuenta, la solicitud queda registrada para el equipo y en el historial del cliente.
+      await auth.createOrder({ code, customer, items }).catch(() => undefined);
+    }
     clearCart();
     location.href = `${url('/pedido')}?codigo=${encodeURIComponent(code)}`;
   });

@@ -1,50 +1,83 @@
 /**
- * Cuentas de cliente.
+ * Cuentas de cliente y equipo interno, sobre Supabase (Auth + Postgres con RLS).
  *
- * El sitio todavía no tiene backend. Toda la interfaz habla con `auth`, que
- * cumple el contrato `AuthProvider`. Hoy `auth` es un proveedor de
- * demostración que guarda las cuentas solo en este navegador. Para pasar a
- * producción se implementa `AuthProvider` contra la API real (Supabase,
- * Firebase, un backend propio...) y se cambia la línea `export const auth`.
- * Ninguna página necesita tocarse.
+ * Roles (columna profiles.role):
+ *  - usuario: su perfil y sus solicitudes.
+ *  - soporte: además ve a todos los clientes y gestiona el estado de las solicitudes.
+ *  - admin:   además asigna roles y elimina solicitudes.
+ * Los permisos los aplica la base de datos; la interfaz solo oculta lo que no corresponde.
+ *
+ * `auth.current()` es síncrono: lee una copia del perfil guardada en el navegador para
+ * pintar la navbar sin cargar el cliente de Supabase. Las páginas privadas llaman a
+ * `auth.refresh()`, que valida la sesión contra el servidor.
  */
+import { supabase } from './supabase';
+import type { CartItem } from './cart';
+import { url } from '../data/url';
 
+export type Role = 'admin' | 'soporte' | 'usuario';
 export type Perfil = 'Médico / Cirujano' | 'Institución de salud' | 'Paciente o familiar';
+export type OrderStatus = 'recibido' | 'cotizado' | 'aprobado' | 'programado' | 'entregado' | 'cancelado';
+
+export const ROLE_LABEL: Record<Role, string> = { admin: 'Administrador', soporte: 'Soporte', usuario: 'Cliente' };
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  recibido: 'Recibida',
+  cotizado: 'Cotizada',
+  aprobado: 'Aprobada',
+  programado: 'Programada',
+  entregado: 'Entregada',
+  cancelado: 'Cancelada',
+};
 
 export interface Account {
   id: string;
-  nombre: string;
   email: string;
+  nombre: string;
   doc: string;
   telefono: string;
   perfil: Perfil;
-  institucion?: string;
-  ciudad?: string;
-  createdAt: string;
+  institucion?: string | null;
+  ciudad?: string | null;
+  role: Role;
+  created_at: string;
 }
 
-export type SignUpData = Omit<Account, 'id' | 'createdAt'>;
-export type ProfilePatch = Partial<Omit<Account, 'id' | 'email' | 'createdAt'>>;
-
-export interface AuthProvider {
-  /** 'demo' muestra el aviso de que las cuentas no salen del navegador. */
-  readonly mode: 'demo' | 'remote';
-  current(): Account | null;
-  signUp(data: SignUpData, password: string): Promise<Account>;
-  signIn(email: string, password: string, remember: boolean): Promise<Account>;
-  signOut(): Promise<void>;
-  /** Envía el enlace de recuperación. No revela si el correo existe. */
-  requestReset(email: string): Promise<void>;
-  updateProfile(patch: ProfilePatch): Promise<Account>;
+export interface RemoteOrder {
+  id: string;
+  code: string;
+  user_id: string | null;
+  customer: Record<string, string>;
+  items: CartItem[];
+  status: OrderStatus;
+  notas_internas: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-export type AuthErrorCode = 'invalid-credentials' | 'email-in-use' | 'not-signed-in' | 'unavailable';
+export type SignUpData = Pick<Account, 'nombre' | 'email' | 'doc' | 'telefono' | 'perfil' | 'institucion' | 'ciudad'>;
+export type ProfilePatch = Partial<Pick<Account, 'nombre' | 'doc' | 'telefono' | 'perfil' | 'institucion' | 'ciudad'>>;
+
+export type AuthErrorCode =
+  | 'invalid-credentials'
+  | 'email-not-confirmed'
+  | 'email-in-use'
+  | 'weak-password'
+  | 'rate-limit'
+  | 'email-disabled'
+  | 'not-signed-in'
+  | 'forbidden'
+  | 'unavailable';
 
 const MESSAGES: Record<AuthErrorCode, string> = {
   'invalid-credentials': 'Correo o contraseña incorrectos.',
+  'email-not-confirmed': 'Aún no confirmas tu correo. Abre el enlace que te enviamos al registrarte.',
   'email-in-use': 'Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.',
+  'weak-password': 'La contraseña es muy débil o aparece en filtraciones conocidas. Elige otra.',
+  'rate-limit': 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentar.',
+  'email-disabled': 'Por ahora no podemos enviar correos de confirmación. Escríbenos por WhatsApp y activamos tu cuenta.',
   'not-signed-in': 'Tu sesión expiró. Vuelve a ingresar.',
-  unavailable: 'No pudimos conectar. Intenta de nuevo en unos minutos.',
+  forbidden: 'No tienes permiso para esta acción.',
+  unavailable: 'No pudimos conectar. Revisa tu conexión e intenta de nuevo.',
 };
 
 export class AuthError extends Error {
@@ -53,7 +86,28 @@ export class AuthError extends Error {
   }
 }
 
-/** Reglas mínimas de contraseña, compartidas por registro y validación. */
+/** Traduce errores de Supabase (Auth y PostgREST) a mensajes para el cliente. */
+function fail(err: { code?: string; status?: number; message?: string } | null): never {
+  const code = err?.code ?? '';
+  const map: Record<string, AuthErrorCode> = {
+    invalid_credentials: 'invalid-credentials',
+    email_not_confirmed: 'email-not-confirmed',
+    user_already_exists: 'email-in-use',
+    email_exists: 'email-in-use',
+    weak_password: 'weak-password',
+    over_email_send_rate_limit: 'rate-limit',
+    over_request_rate_limit: 'rate-limit',
+    email_address_not_authorized: 'email-disabled',
+    '42501': 'forbidden',
+    PGRST301: 'not-signed-in',
+  };
+  if (map[code]) throw new AuthError(map[code]);
+  if (err?.status === 429) throw new AuthError('rate-limit');
+  if (err?.status === 401) throw new AuthError('not-signed-in');
+  throw new AuthError('unavailable');
+}
+
+// --- Contraseñas -------------------------------------------------------------
 export const PASSWORD_MIN = 8;
 export function passwordScore(pw: string) {
   let score = 0;
@@ -69,114 +123,187 @@ export function passwordProblem(pw: string) {
   return '';
 }
 
-function emit() {
-  window.dispatchEvent(new CustomEvent('auth:change', { detail: auth.current() }));
-}
+// --- Copia local del perfil -------------------------------------------------
+const CACHE_KEY = 'implanmed:account:v1';
 
-// ---------------------------------------------------------------------------
-// Proveedor de demostración (solo este navegador)
-// ---------------------------------------------------------------------------
-
-const ACCOUNTS_KEY = 'implanmed:demo-accounts:v1';
-const SESSION_KEY = 'implanmed:session:v1';
-
-interface StoredAccount extends Account {
-  salt: string;
-  hash: string;
-}
-
-function readJSON<T>(store: Storage, key: string, fallback: T): T {
+function readCache(): Account | null {
   try {
-    const raw = store.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Account) : null;
   } catch {
-    return fallback;
+    return null;
   }
 }
 
-function writeJSON(store: Storage, key: string, value: unknown) {
+function setCache(account: Account | null) {
   try {
-    store.setItem(key, JSON.stringify(value));
+    if (account) localStorage.setItem(CACHE_KEY, JSON.stringify(account));
+    else localStorage.removeItem(CACHE_KEY);
   } catch {
-    throw new AuthError('unavailable');
+    /* almacenamiento bloqueado: la navbar simplemente no muestra la sesión */
   }
+  window.dispatchEvent(new CustomEvent('auth:change', { detail: account }));
 }
 
-async function hash(password: string, salt: string) {
-  const data = new TextEncoder().encode(`${salt}:${password}`);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const absolute = (path: string) => new URL(url(path), location.origin).href;
+const PROFILE_COLUMNS = 'id, email, nombre, doc, telefono, perfil, institucion, ciudad, role, created_at';
+
+async function loadProfile(userId: string) {
+  const sb = await supabase();
+  const { data, error } = await sb.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).single();
+  if (error) fail(error);
+  setCache(data as Account);
+  return data as Account;
 }
 
-const normalize = (email: string) => email.trim().toLowerCase();
-const publicPart = ({ salt: _s, hash: _h, ...account }: StoredAccount): Account => account;
+async function requireUserId() {
+  const sb = await supabase();
+  const { data } = await sb.auth.getUser();
+  if (!data.user) {
+    setCache(null);
+    throw new AuthError('not-signed-in');
+  }
+  return data.user.id;
+}
 
-const demoProvider: AuthProvider = {
-  mode: 'demo',
+export const auth = {
+  current: readCache,
 
-  current() {
-    const id =
-      readJSON<string | null>(sessionStorage, SESSION_KEY, null) ??
-      readJSON<string | null>(localStorage, SESSION_KEY, null);
-    if (!id) return null;
-    const found = readJSON<StoredAccount[]>(localStorage, ACCOUNTS_KEY, []).find((a) => a.id === id);
-    return found ? publicPart(found) : null;
+  /** Valida la sesión con el servidor y actualiza la copia local. */
+  async refresh(): Promise<Account | null> {
+    const sb = await supabase();
+    const { data, error } = await sb.auth.getUser();
+    if (error || !data.user) {
+      setCache(null);
+      return null;
+    }
+    return loadProfile(data.user.id);
   },
 
-  async signUp(data, password) {
-    const accounts = readJSON<StoredAccount[]>(localStorage, ACCOUNTS_KEY, []);
-    const email = normalize(data.email);
-    if (accounts.some((a) => a.email === email)) throw new AuthError('email-in-use');
-    const salt = crypto.randomUUID();
-    const account: StoredAccount = {
-      ...data,
-      email,
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      salt,
-      hash: await hash(password, salt),
-    };
-    writeJSON(localStorage, ACCOUNTS_KEY, [...accounts, account]);
-    writeJSON(sessionStorage, SESSION_KEY, account.id);
-    emit();
-    return publicPart(account);
+  /** Devuelve la cuenta si quedó con sesión, o null si debe confirmar el correo. */
+  async signUp(data: SignUpData, password: string): Promise<Account | null> {
+    const sb = await supabase();
+    const { data: res, error } = await sb.auth.signUp({
+      email: data.email.trim().toLowerCase(),
+      password,
+      options: {
+        emailRedirectTo: absolute('/cuenta?bienvenida=1'),
+        data: { ...data, email: undefined },
+      },
+    });
+    if (error) fail(error);
+    if (!res.session || !res.user) return null;
+    return loadProfile(res.user.id);
   },
 
-  async signIn(email, password, remember) {
-    const found = readJSON<StoredAccount[]>(localStorage, ACCOUNTS_KEY, []).find(
-      (a) => a.email === normalize(email),
-    );
-    if (!found || (await hash(password, found.salt)) !== found.hash) throw new AuthError('invalid-credentials');
-    sessionStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(SESSION_KEY);
-    writeJSON(remember ? localStorage : sessionStorage, SESSION_KEY, found.id);
-    emit();
-    return publicPart(found);
+  async signIn(email: string, password: string): Promise<Account> {
+    const sb = await supabase();
+    const { data, error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (error) fail(error);
+    return loadProfile(data.user.id);
   },
 
   async signOut() {
-    sessionStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(SESSION_KEY);
-    emit();
+    const sb = await supabase();
+    await sb.auth.signOut();
+    setCache(null);
   },
 
-  async requestReset() {
-    // Sin backend no hay correo que enviar; la página explica el modo demo.
+  /** Envía el enlace de recuperación. No revela si el correo existe. */
+  async requestReset(email: string) {
+    const sb = await supabase();
+    const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: absolute('/cuenta/nueva-clave'),
+    });
+    if (error) fail(error);
   },
 
-  async updateProfile(patch) {
-    const me = this.current();
-    if (!me) throw new AuthError('not-signed-in');
-    const accounts = readJSON<StoredAccount[]>(localStorage, ACCOUNTS_KEY, []);
-    const i = accounts.findIndex((a) => a.id === me.id);
-    accounts[i] = { ...accounts[i], ...patch };
-    writeJSON(localStorage, ACCOUNTS_KEY, accounts);
-    emit();
-    return publicPart(accounts[i]);
+  async resendConfirmation(email: string) {
+    const sb = await supabase();
+    const { error } = await sb.auth.resend({
+      type: 'signup',
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: absolute('/cuenta?bienvenida=1') },
+    });
+    if (error) fail(error);
+  },
+
+  async updatePassword(password: string) {
+    const sb = await supabase();
+    const { error } = await sb.auth.updateUser({ password });
+    if (error) fail(error);
+  },
+
+  async updateProfile(patch: ProfilePatch): Promise<Account> {
+    const id = await requireUserId();
+    const sb = await supabase();
+    const { error } = await sb.from('profiles').update(patch).eq('id', id);
+    if (error) fail(error);
+    return loadProfile(id);
+  },
+
+  async myOrders(): Promise<RemoteOrder[]> {
+    const id = await requireUserId();
+    const sb = await supabase();
+    const { data, error } = await sb
+      .from('orders')
+      .select('*')
+      .eq('user_id', id)
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) fail(error);
+    return data as RemoteOrder[];
+  },
+
+  async createOrder(order: { code: string; customer: Record<string, string>; items: CartItem[] }) {
+    const sb = await supabase();
+    const { error } = await sb.from('orders').insert(order);
+    if (error) fail(error);
   },
 };
 
-export const auth: AuthProvider = demoProvider;
+/** Funciones del equipo interno. La base rechaza a quien no tenga el rol. */
+export const staff = {
+  async orders(status?: OrderStatus): Promise<(RemoteOrder & { profile: Pick<Account, 'nombre' | 'email'> | null })[]> {
+    const sb = await supabase();
+    let q = sb
+      .from('orders')
+      .select('*, profile:profiles(nombre, email)')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (status) q = q.eq('status', status);
+    const { data, error } = await q;
+    if (error) fail(error);
+    return data as never;
+  },
+
+  async updateOrder(id: string, patch: { status?: OrderStatus; notas_internas?: string | null }) {
+    const sb = await supabase();
+    const { error } = await sb.from('orders').update(patch).eq('id', id);
+    if (error) fail(error);
+  },
+
+  async deleteOrder(id: string) {
+    const sb = await supabase();
+    const { error } = await sb.from('orders').delete().eq('id', id);
+    if (error) fail(error);
+  },
+
+  async users(): Promise<Account[]> {
+    const sb = await supabase();
+    const { data, error } = await sb.from('profiles').select(PROFILE_COLUMNS).order('created_at', { ascending: false });
+    if (error) fail(error);
+    return data as Account[];
+  },
+
+  async setRole(userId: string, role: Role) {
+    const sb = await supabase();
+    const { error } = await sb.rpc('set_user_role', { target: userId, new_role: role });
+    if (error) fail(error);
+  },
+};
+
+export const isStaff = (a: Account | null) => a?.role === 'admin' || a?.role === 'soporte';
 
 /** Destino seguro tras ingresar: solo rutas internas del sitio. */
 export function nextPath(fallback: string) {
@@ -184,7 +311,6 @@ export function nextPath(fallback: string) {
   return next.startsWith('/') && !next.startsWith('//') ? next : fallback;
 }
 
-/** Iniciales para el avatar de la navbar. */
 export function initials(nombre: string) {
   return nombre
     .split(/\s+/)
@@ -194,9 +320,9 @@ export function initials(nombre: string) {
     .join('');
 }
 
-// El módulo también se importa al compilar (constantes de contraseña): solo escuchar en el navegador.
+// La sesión puede cambiar en otra pestaña: mantener la navbar al día.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
-    if (e.key === SESSION_KEY || e.key === ACCOUNTS_KEY) emit();
+    if (e.key === CACHE_KEY) window.dispatchEvent(new CustomEvent('auth:change', { detail: readCache() }));
   });
 }

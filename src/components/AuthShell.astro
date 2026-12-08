@@ -49,13 +49,6 @@ const beneficios = [
 
     <div class="flex items-start justify-center px-4 py-10 sm:px-[8%] sm:py-16 lg:items-center lg:px-[10%]">
       <div class="flex w-full max-w-[560px] flex-col gap-5">
-        <div data-auth-demo hidden class="flex gap-3 rounded-xl border border-amarillo-texto/30 bg-amarillo-suave px-4 py-3 text-[0.85rem] leading-relaxed text-slate-700">
-          <Icon name="info" size={18} class="mt-0.5 flex-none text-amarillo-texto" />
-          <p>
-            <strong>Modo demostración.</strong> Las cuentas todavía no se guardan en nuestros servidores: viven solo en este
-            navegador. No uses una contraseña que uses en otros sitios.
-          </p>
-        </div>
         <div class:list={[form.card, 'flex flex-col gap-6']}>
           <header>
             <h1 class="text-[1.6rem] font-extrabold tracking-[-0.01em] text-slate-900">{heading}</h1>
@@ -69,7 +62,3 @@ const beneficios = [
   </section>
 </BaseLayout>
 
-<script>
-  import { auth } from '../scripts/auth';
-  if (auth.mode === 'demo') document.querySelector<HTMLElement>('[data-auth-demo]')!.hidden = false;
-</script>

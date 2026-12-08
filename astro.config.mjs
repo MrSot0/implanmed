@@ -34,7 +34,7 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [
     sitemap({
-      filter: (page) => !/\/(admin|carrito|checkout|pedido|cuenta)\b/.test(page),
+      filter: (page) => !/\/(admin|carrito|checkout|pedido|cuenta|panel)\b/.test(page),
     }),
   ],
   vite: {
