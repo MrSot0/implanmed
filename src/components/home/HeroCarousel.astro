@@ -60,14 +60,9 @@ const arrow =
   aria-label="Líneas de producto"
   class="hero relative isolate flex min-h-svh flex-col overflow-hidden bg-[#1a0b22] text-white"
 >
-  <!-- Fondo morado con luces que se mueven lentamente -->
-  <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_0%_100%,#3b1248_0%,#1a0b22_55%,#0e0614_100%)]"></div>
-  <div aria-hidden="true" class="orb absolute -bottom-40 -left-40 -z-10 size-[520px] rounded-full bg-morado/40 blur-[120px]"></div>
-  <div aria-hidden="true" class="orb orb-b absolute top-10 left-[30%] -z-10 size-[360px] rounded-full bg-morado-rosa/20 blur-[110px]"></div>
-
   <!-- Imágenes en media luna -->
   <div class="moon-wrap pointer-events-none absolute inset-x-0 top-0 h-[46svh] lg:inset-y-0 lg:right-0 lg:left-auto lg:h-auto lg:w-1/2">
-    <div aria-hidden="true" class="moon-rim absolute inset-0 bg-linear-to-b from-morado-claro to-morado-oscuro"></div>
+    <div aria-hidden="true" class="moon-rim absolute inset-0 bg-morado-claro"></div>
     <div aria-hidden="true" class="moon-rim moon-rim-2 absolute inset-0 border-morado-rosa/40"></div>
     {
       slides.map((s, i) => (
@@ -80,7 +75,6 @@ const arrow =
             fetchpriority={i === 0 ? 'high' : undefined}
             class="moon-img size-full object-cover"
           />
-          <div aria-hidden="true" class="absolute inset-0 bg-linear-to-r from-morado-oscuro/45 via-transparent to-transparent mix-blend-multiply"></div>
         </div>
       ))
     }
@@ -128,7 +122,6 @@ const arrow =
   <!-- Controles -->
   <div class="relative z-10 flex items-center justify-between gap-6 px-4 pb-8 sm:px-[6%] lg:absolute lg:bottom-10 lg:left-0 lg:w-1/2 lg:pb-0">
     <div class="flex items-center gap-4">
-      <span class="font-mono text-[0.9rem] text-lila/70"><span data-current class="text-[1.4rem] font-bold text-white">01</span> / 0{slides.length}</span>
       <div role="tablist" aria-label="Elegir lámina" class="flex gap-2">
         {
           slides.map((s, i) => (
@@ -226,11 +219,6 @@ const arrow =
     to { opacity: 1; transform: none; }
   }
 
-  .orb { animation: drift 16s ease-in-out infinite alternate; }
-  .orb-b { animation-duration: 21s; animation-direction: alternate-reverse; }
-  @keyframes drift {
-    to { transform: translate(60px, -40px) scale(1.12); }
-  }
 
   [data-progress].run {
     animation: progress var(--interval) linear forwards;
@@ -241,7 +229,6 @@ const arrow =
     .moon[data-active='true'],
     .moon[data-active='true'] .moon-img,
     .slide[data-active='true'] .rise,
-    .orb { animation: none; }
     .slide[data-active='true'] .rise { opacity: 1; transform: none; }
   }
 </style>
@@ -253,7 +240,6 @@ const arrow =
     const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
     const images = [...root.querySelectorAll<HTMLElement>('[data-image]')];
     const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dot]')];
-    const current = root.querySelector<HTMLElement>('[data-current]')!;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     root.style.setProperty('--interval', `${INTERVAL}ms`);
     let index = 0;
@@ -270,7 +256,6 @@ const arrow =
       });
       images.forEach((img, i) => (img.dataset.active = String(i === index)));
       dots.forEach((d, i) => d.setAttribute('aria-selected', String(i === index)));
-      current.textContent = String(index + 1).padStart(2, '0');
       runProgress();
     }
 

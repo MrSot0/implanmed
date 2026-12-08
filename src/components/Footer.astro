@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import logo from '../assets/img/logo.webp';
+import logo from '../assets/img/logo.svg';
 import Icon from './Icon.astro';
 import BrandIcon from './BrandIcon.astro';
 import { SITE, waLink } from '../data/site';
@@ -35,7 +35,7 @@ const contacto = [
       </span>
       <div class="flex items-center gap-2.5">
         <a href={waLink()} target="_blank" rel="noopener" aria-label="WhatsApp" class:list={[social, 'bg-whatsapp']}><BrandIcon name="whatsapp" size={15} /></a>
-        <a href={SITE.social.instagram} target="_blank" rel="noopener" aria-label="Instagram" class:list={[social, 'bg-linear-45 from-[#f09433] via-[#dc2743] to-[#bc1888]']}><BrandIcon name="instagram" size={15} /></a>
+        <a href={SITE.social.instagram} target="_blank" rel="noopener" aria-label="Instagram" class:list={[social, 'bg-[#e1306c]']}><BrandIcon name="instagram" size={15} /></a>
         <a href={SITE.social.facebook} target="_blank" rel="noopener" aria-label="Facebook" class:list={[social, 'bg-facebook']}><BrandIcon name="facebook" size={15} /></a>
       </div>
     </div>

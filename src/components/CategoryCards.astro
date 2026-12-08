@@ -20,7 +20,7 @@ const productos = (await getCollection('productos', ({ data }) => !data.draft)).
       const href = url(`/productos/categoria/${c.slug}`);
       return (
         <article class:list={['flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200', t.card]}>
-          <a href={href} tabindex="-1" aria-hidden="true" class="relative block h-[220px] bg-linear-135 from-slate-200 to-slate-300">
+          <a href={href} tabindex="-1" aria-hidden="true" class="relative block h-[220px] bg-slate-200">
             <span class:list={['absolute top-3 left-3 z-[1] rounded-md px-2.5 py-1 text-xs font-bold', t.badge]}>{c.badge}</span>
             <Image src={c.imagen} alt="" width={420} class="size-full object-cover" />
             <span class:list={['absolute inset-x-0 bottom-0 h-1', t.bg]} />

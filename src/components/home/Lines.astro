@@ -26,14 +26,13 @@ const TINTE = {
     </div>
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {CATEGORIAS.map((c, i) => {
+      {CATEGORIAS.map((c) => {
         const t = TINTE[c.tono];
         const items = productos.filter((p) => p.data.category === c.slug);
         const href = url(`/productos/categoria/${c.slug}`);
         return (
           <article class:list={['flex flex-col rounded-3xl p-7 sm:p-8', t.box]}>
-            <div class="mb-4 flex items-center justify-between gap-4">
-              <span class:list={['font-mono text-[0.85rem] font-bold', t.text]}>0{i + 1}</span>
+            <div class="mb-4 flex">
               <span class:list={['rounded-full bg-white/70 px-3 py-1 text-[0.75rem] font-bold', t.text]}>{c.badge}</span>
             </div>
             <h3 class="text-[1.5rem] leading-tight font-extrabold tracking-[-0.01em]">
