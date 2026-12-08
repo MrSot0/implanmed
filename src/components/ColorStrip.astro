@@ -1,0 +1,9 @@
+---
+// Franja con los cuatro colores del logo: azul, verde, coral y amarillo.
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+---
+
+<div aria-hidden="true" class:list={['grid h-1 grid-cols-4', cls]}>
+  <span class="bg-azul"></span><span class="bg-verde"></span><span class="bg-coral"></span><span class="bg-amarillo"></span>
+</div>

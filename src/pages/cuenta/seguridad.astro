@@ -1,0 +1,60 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import PasswordField from '../../components/PasswordField.astro';
+import Icon from '../../components/Icon.astro';
+import { btn, form, panel } from '../../data/ui';
+import { PASSWORD_MIN } from '../../scripts/auth';
+---
+
+<AppLayout title="Seguridad" description="Cambia tu contraseña o cierra la sesión en este dispositivo.">
+  <div class="grid max-w-4xl grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <form id="clave" novalidate class:list={[panel, 'flex flex-col gap-[18px] p-6 sm:p-8']}>
+      <h2 class="text-[1.05rem] font-bold">Cambiar contraseña</h2>
+      <PasswordField id="s-pass" label="Contraseña nueva" autocomplete="new-password" minlength={PASSWORD_MIN} hint={`Mínimo ${PASSWORD_MIN} caracteres, con letras y números.`} />
+      <PasswordField id="s-pass2" label="Repite la contraseña" autocomplete="new-password" />
+      <p data-form-error hidden role="alert" class={form.error}></p>
+      <button type="submit" class:list={[btn.primary, 'self-start px-6 py-3']}>Guardar contraseña</button>
+    </form>
+    <section class:list={[panel, 'flex flex-col gap-3 p-6']}>
+      <h2 class="text-[1.05rem] font-bold">Sesión</h2>
+      <p class="text-[0.88rem] text-slate-600">Ingresaste como <strong data-user-email class="break-all text-slate-900"></strong>.</p>
+      <button type="button" data-logout class="inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 px-4 py-2 text-[0.85rem] font-semibold text-slate-700 hover:bg-slate-50">
+        <Icon name="logout" size={16} /> Cerrar sesión
+      </button>
+    </section>
+  </div>
+</AppLayout>
+
+<script>
+  import { auth, AuthError, passwordProblem } from '../../scripts/auth';
+  import { session } from '../../scripts/session';
+  import { validateForm, showFormError, setBusy } from '../../scripts/forms';
+  import { toast } from '../../scripts/ui';
+
+  await session;
+  const form = document.getElementById('clave') as HTMLFormElement;
+  const pass = document.getElementById('s-pass') as HTMLInputElement;
+  const pass2 = document.getElementById('s-pass2') as HTMLInputElement;
+  const check = () => {
+    pass.setCustomValidity(pass.value ? passwordProblem(pass.value) : '');
+    pass2.setCustomValidity(pass2.value && pass2.value !== pass.value ? 'Las contraseñas no coinciden.' : '');
+  };
+  pass.addEventListener('input', check);
+  pass2.addEventListener('input', check);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    check();
+    if (!validateForm(form)) return;
+    setBusy(form, true, 'Guardando...');
+    try {
+      await auth.updatePassword(pass.value);
+      form.reset();
+      toast('Contraseña actualizada');
+    } catch (err) {
+      showFormError(form, err instanceof AuthError ? err.message : 'No pudimos cambiar la contraseña.');
+    } finally {
+      setBusy(form, false);
+    }
+  });
+</script>

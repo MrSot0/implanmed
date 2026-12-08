@@ -1,0 +1,55 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { BLOG_CATEGORIAS, formatDate } from '../../data/blog';
+import { url } from '../../data/url';
+import { h2, btn } from '../../data/ui';
+
+interface Props { posts: CollectionEntry<'blog'>[] }
+const [first, ...rest] = Astro.props.posts;
+const TEXT = { postoperatorio: 'text-azul-texto', productos: 'text-verde-texto', articulo: 'text-morado' } as const;
+---
+
+{first && (
+  <section id="blog" class="bg-white px-4 py-20 text-slate-900 sm:px-[6%] lg:py-28">
+    <div class="mx-auto max-w-[1280px]">
+      <div class="mb-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+        <h2 class={h2}>Guías para pacientes y novedades del catálogo</h2>
+        <a href={url('/blog')} class={btn.link}>Todos los artículos</a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
+        <article class="group relative">
+          <div class="overflow-hidden rounded-3xl">
+            <Image src={first.data.image} alt={first.data.imageAlt} width={820} class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+          </div>
+          <p class="mt-5 flex items-center gap-3 text-[0.82rem]">
+            <span class:list={['font-bold', TEXT[first.data.category]]}>{BLOG_CATEGORIAS[first.data.category].label}</span>
+            <time class="text-slate-400" datetime={first.data.pubDate.toISOString()}>{formatDate(first.data.pubDate)}</time>
+          </p>
+          <h3 class="mt-2 text-[1.6rem] leading-tight font-extrabold tracking-[-0.01em] group-hover:text-morado">
+            <a href={url(`/blog/${first.id}`)} class="stretched-link">{first.data.title}</a>
+          </h3>
+          <p class="mt-3 max-w-2xl text-[0.98rem] leading-relaxed text-slate-600">{first.data.description}</p>
+        </article>
+
+        <ul class="flex flex-col divide-y divide-slate-200 border-y border-slate-200">
+          {rest.map((p) => (
+            <li class="group relative grid grid-cols-[96px_minmax(0,1fr)] items-center gap-5 py-5 sm:grid-cols-[128px_minmax(0,1fr)]">
+              <Image src={p.data.image} alt="" width={260} class="aspect-square w-full rounded-2xl object-cover" />
+              <div>
+                <p class="flex flex-wrap items-center gap-x-3 text-[0.78rem]">
+                  <span class:list={['font-bold', TEXT[p.data.category]]}>{BLOG_CATEGORIAS[p.data.category].label}</span>
+                  <time class="text-slate-400" datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time>
+                </p>
+                <h3 class="mt-1.5 text-[1.05rem] leading-snug font-bold group-hover:text-morado">
+                  <a href={url(`/blog/${p.id}`)} class="stretched-link">{p.data.title}</a>
+                </h3>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+)}

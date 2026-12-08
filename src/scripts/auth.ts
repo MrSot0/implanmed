@@ -64,6 +64,7 @@ export type AuthErrorCode =
   | 'weak-password'
   | 'rate-limit'
   | 'email-disabled'
+  | 'same-password'
   | 'not-signed-in'
   | 'forbidden'
   | 'unavailable';
@@ -75,6 +76,7 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   'weak-password': 'La contraseña es muy débil o aparece en filtraciones conocidas. Elige otra.',
   'rate-limit': 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentar.',
   'email-disabled': 'Por ahora no podemos enviar correos de confirmación. Escríbenos por WhatsApp y activamos tu cuenta.',
+  'same-password': 'La contraseña nueva debe ser distinta de la actual.',
   'not-signed-in': 'Tu sesión expiró. Vuelve a ingresar.',
   forbidden: 'No tienes permiso para esta acción.',
   unavailable: 'No pudimos conectar. Revisa tu conexión e intenta de nuevo.',
@@ -98,6 +100,8 @@ function fail(err: { code?: string; status?: number; message?: string } | null):
     over_email_send_rate_limit: 'rate-limit',
     over_request_rate_limit: 'rate-limit',
     email_address_not_authorized: 'email-disabled',
+    same_password: 'same-password',
+    reauthentication_needed: 'not-signed-in',
     '42501': 'forbidden',
     PGRST301: 'not-signed-in',
   };

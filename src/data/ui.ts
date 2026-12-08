@@ -9,7 +9,7 @@ export const btn = {
     'inline-flex items-center justify-center gap-2 rounded-lg bg-morado px-4 py-2.5 text-[0.85rem] font-bold text-white transition-colors hover:bg-morado-oscuro',
   /** Botón morado ancho de formularios. */
   submit:
-    'flex w-full items-center justify-center gap-2.5 rounded-xl bg-morado px-6 py-4 text-[0.9rem] font-bold tracking-[0.04em] text-white transition-colors hover:bg-morado-oscuro disabled:cursor-wait disabled:opacity-70',
+    'flex w-full items-center justify-center gap-2.5 rounded-xl bg-morado px-6 py-4 text-[0.95rem] font-bold text-white transition-colors hover:bg-morado-oscuro disabled:cursor-wait disabled:opacity-70',
   /** Botón morado mediano (servicios, mapa). */
   medium:
     'inline-block rounded-[10px] bg-morado-claro px-6 py-3 text-center text-[0.9rem] font-bold text-white transition-colors hover:bg-morado',
@@ -42,3 +42,6 @@ export const h2 = 'text-[2rem] leading-[1.2] font-extrabold tracking-[-0.02em] t
 /** Texto largo en Markdown (blog, fichas, legales). */
 export const prose =
   'prose prose-slate max-w-none prose-headings:tracking-[-0.01em] prose-headings:text-slate-900 prose-a:text-morado prose-a:underline-offset-[3px] prose-li:marker:text-morado prose-img:rounded-xl';
+
+/** Panel blanco del área privada. */
+export const panel = 'rounded-[20px] border border-slate-200 bg-white';

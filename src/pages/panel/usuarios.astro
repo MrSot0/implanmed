@@ -1,0 +1,112 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import { form, panel } from '../../data/ui';
+---
+
+<AppLayout title="Usuarios" description="Clientes registrados y equipo interno." staffOnly>
+  <div class="mb-4 flex flex-wrap items-end gap-3">
+    <div class:list={[form.field, 'min-w-64 flex-1']}>
+      <label for="u-q" class={form.label}>Buscar</label>
+      <input id="u-q" type="search" placeholder="Nombre, correo o institución" class:list={[form.input, 'py-2 text-[0.85rem]']} />
+    </div>
+    <p data-note class="max-w-md pb-2 text-[0.82rem] text-slate-500"></p>
+  </div>
+  <p data-error hidden role="alert" class={form.error}></p>
+  <div class:list={[panel, 'overflow-x-auto']}>
+    <table class="w-full min-w-[720px] text-left text-[0.88rem]">
+      <thead class="border-b border-slate-200 bg-slate-50 text-[0.72rem] tracking-[0.08em] text-slate-500 uppercase">
+        <tr><th class="px-5 py-3">Nombre</th><th class="px-5 py-3">Perfil</th><th class="px-5 py-3">Teléfono</th><th class="px-5 py-3">Alta</th><th class="px-5 py-3">Rol</th></tr>
+      </thead>
+      <tbody data-users class="divide-y divide-slate-100"></tbody>
+    </table>
+  </div>
+</AppLayout>
+
+<script>
+  import { staff, ROLE_LABEL, type Account, type Role } from '../../scripts/auth';
+  import { session } from '../../scripts/session';
+  import { toast } from '../../scripts/ui';
+
+  const me = await session;
+  const isAdmin = me.role === 'admin';
+  document.querySelector('[data-note]')!.textContent = isAdmin
+    ? 'Soporte gestiona solicitudes; administrador además asigna roles y elimina solicitudes.'
+    : 'Solo un administrador puede cambiar roles.';
+
+  const tbody = document.querySelector<HTMLElement>('[data-users]')!;
+  const q = document.getElementById('u-q') as HTMLInputElement;
+  const fmtDate = new Intl.DateTimeFormat('es-VE', { dateStyle: 'medium' });
+  const ROLE_CLASS: Record<Role, string> = {
+    admin: 'bg-lila text-morado-oscuro',
+    soporte: 'bg-azul-suave text-azul-texto',
+    usuario: 'bg-slate-100 text-slate-700',
+  };
+  let users: Account[] = [];
+
+  function cell(text: string, cls = '') {
+    const td = document.createElement('td');
+    td.className = `px-5 py-3 align-top ${cls}`;
+    td.textContent = text;
+    return td;
+  }
+
+  function render() {
+    const term = q.value.trim().toLowerCase();
+    const shown = users.filter((u) => !term || [u.nombre, u.email, u.institucion].join(' ').toLowerCase().includes(term));
+    tbody.replaceChildren();
+    for (const u of shown) {
+      const tr = document.createElement('tr');
+      const name = cell('');
+      const strong = document.createElement('strong');
+      strong.className = 'block text-slate-900';
+      strong.textContent = u.nombre || 'Sin nombre';
+      const mail = document.createElement('span');
+      mail.className = 'text-[0.8rem] text-slate-500';
+      mail.textContent = u.email;
+      name.append(strong, mail);
+
+      const roleTd = cell('');
+      if (isAdmin && u.id !== me.id) {
+        const sel = document.createElement('select');
+        sel.className = 'rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[0.85rem]';
+        sel.setAttribute('aria-label', `Rol de ${u.nombre || u.email}`);
+        for (const r of ['usuario', 'soporte', 'admin'] as Role[]) sel.add(new Option(ROLE_LABEL[r], r, false, r === u.role));
+        sel.addEventListener('change', async () => {
+          const prev = u.role;
+          try {
+            await staff.setRole(u.id, sel.value as Role);
+            u.role = sel.value as Role;
+            toast(`${u.nombre || u.email}: ${ROLE_LABEL[u.role]}`);
+          } catch (e) {
+            sel.value = prev;
+            toast(e instanceof Error ? e.message : 'No se pudo cambiar el rol');
+          }
+        });
+        roleTd.appendChild(sel);
+      } else {
+        const chip = document.createElement('span');
+        chip.className = `rounded-full px-2.5 py-1 text-[0.75rem] font-bold ${ROLE_CLASS[u.role]}`;
+        chip.textContent = ROLE_LABEL[u.role] + (u.id === me.id ? ' (tú)' : '');
+        roleTd.appendChild(chip);
+      }
+      tr.append(
+        name,
+        cell(u.institucion ? `${u.perfil} · ${u.institucion}` : u.perfil),
+        cell(u.telefono || '—'),
+        cell(fmtDate.format(new Date(u.created_at)), 'whitespace-nowrap'),
+        roleTd,
+      );
+      tbody.appendChild(tr);
+    }
+  }
+
+  try {
+    users = await staff.users();
+    render();
+  } catch (e) {
+    const err = document.querySelector<HTMLElement>('[data-error]')!;
+    err.textContent = e instanceof Error ? e.message : 'No pudimos cargar los usuarios.';
+    err.hidden = false;
+  }
+  q.addEventListener('input', render);
+</script>

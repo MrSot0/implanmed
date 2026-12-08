@@ -1,0 +1,66 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import { btn, form, panel } from '../../data/ui';
+---
+
+<AppLayout title="Mis datos" description="Se usan para completar tus solicitudes de pedido y para que un asesor te contacte.">
+  <form id="perfil" novalidate class:list={[panel, 'flex max-w-3xl flex-col gap-[18px] p-6 sm:p-8']}>
+    <div class={form.field}><label for="a-nombre" class={form.label}>Nombre y apellido <span class="text-red-500">*</span></label><input id="a-nombre" name="nombre" autocomplete="name" required class={form.input} /></div>
+    <div class={form.row}>
+      <div class={form.field}><label for="a-doc" class={form.label}>Cédula o RIF <span class="text-red-500">*</span></label><input id="a-doc" name="doc" required pattern="[VvEeJjGgPp]-?[0-9]{5,9}(-?[0-9])?" placeholder="V-12345678" class={form.input} /></div>
+      <div class={form.field}><label for="a-tel" class={form.label}>Teléfono / WhatsApp <span class="text-red-500">*</span></label><input id="a-tel" name="telefono" type="tel" autocomplete="tel" required pattern="[+0-9 ()-]{7,}" class={form.input} /></div>
+    </div>
+    <div class={form.row}>
+      <div class={form.field}>
+        <label for="a-perfil" class={form.label}>Soy <span class="text-red-500">*</span></label>
+        <select id="a-perfil" name="perfil" required class:list={[form.input, 'select-arrow']}>
+          <option>Médico / Cirujano</option>
+          <option>Institución de salud</option>
+          <option>Paciente o familiar</option>
+        </select>
+      </div>
+      <div class={form.field}><label for="a-inst" class={form.label}>Clínica u hospital</label><input id="a-inst" name="institucion" autocomplete="organization" class={form.input} /></div>
+    </div>
+    <div class={form.row}>
+      <div class={form.field}><label for="a-ciudad" class={form.label}>Ciudad</label><input id="a-ciudad" name="ciudad" autocomplete="address-level2" class={form.input} /></div>
+      <div class={form.field}><label for="a-email" class={form.label}>Correo</label><input id="a-email" readonly aria-describedby="a-email-hint" class:list={[form.input, 'bg-slate-50 text-slate-500']} /><p id="a-email-hint" class="text-[0.78rem] text-slate-500">Para cambiarlo, escríbenos.</p></div>
+    </div>
+    <p data-form-error hidden role="alert" class={form.error}></p>
+    <button type="submit" class:list={[btn.primary, 'self-start px-6 py-3']}>Guardar cambios</button>
+  </form>
+</AppLayout>
+
+<script>
+  import { auth, type Account, type Perfil } from '../../scripts/auth';
+  import { session } from '../../scripts/session';
+  import { validateForm, showFormError, setBusy } from '../../scripts/forms';
+  import { toast } from '../../scripts/ui';
+
+  function fill(a: Account) {
+    const v: Record<string, string | null | undefined> = {
+      'a-nombre': a.nombre, 'a-doc': a.doc, 'a-tel': a.telefono, 'a-perfil': a.perfil,
+      'a-inst': a.institucion, 'a-ciudad': a.ciudad, 'a-email': a.email,
+    };
+    for (const [id, value] of Object.entries(v)) (document.getElementById(id) as HTMLInputElement).value = value ?? '';
+  }
+  fill(await session);
+
+  const form = document.getElementById('perfil') as HTMLFormElement;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!validateForm(form)) return;
+    const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()]));
+    setBusy(form, true, 'Guardando...');
+    try {
+      fill(await auth.updateProfile({
+        nombre: d.nombre, doc: d.doc.toUpperCase(), telefono: d.telefono, perfil: d.perfil as Perfil,
+        institucion: d.institucion || null, ciudad: d.ciudad || null,
+      }));
+      toast('Datos guardados');
+    } catch (err) {
+      showFormError(form, err instanceof Error ? err.message : 'No pudimos guardar los cambios.');
+    } finally {
+      setBusy(form, false);
+    }
+  });
+</script>

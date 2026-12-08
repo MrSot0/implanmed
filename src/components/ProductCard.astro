@@ -21,7 +21,7 @@ const img = p.data.image;
   data-search={`${p.data.title} ${p.data.summary} ${p.data.brand ?? ''} ${cat.nombre}`.toLowerCase()}
   data-title={p.data.title}
   data-order={p.data.order}
-  class:list={['flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1.5', t.card]}
+  class:list={['flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200', t.card]}
 >
   <a href={href} tabindex="-1" aria-hidden="true" class="relative block h-[190px] bg-linear-135 from-slate-200 to-slate-300">
     {p.data.availability === 'bajo-pedido' && (

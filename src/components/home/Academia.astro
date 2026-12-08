@@ -1,0 +1,39 @@
+---
+import { Image } from 'astro:assets';
+import evento from '../../assets/img/academia-evento.jpg';
+import { url } from '../../data/url';
+
+const programas = [
+  { tag: 'Trimestral', color: 'text-azul', titulo: 'Talleres de técnica quirúrgica', texto: 'Práctica con modelos anatómicos y guías de uso de implantes.' },
+  { tag: 'Mensual', color: 'text-verde', titulo: 'Discusión de casos clínicos', texto: 'Casos complejos revisados con equipos quirúrgicos de clínicas de la región.' },
+  { tag: 'Semestral', color: 'text-coral', titulo: 'Charlas con cirujanos invitados', texto: 'Cirujanos de Venezuela y del exterior presentan técnicas de fijación e implantología.' },
+  { tag: 'Continuo', color: 'text-amarillo', titulo: 'Aval académico', texto: 'Actividades con aval de sociedades médicas y horas de educación médica continua.' },
+];
+---
+
+<section id="academia" class="bg-tinta px-4 py-20 text-white sm:px-[6%] lg:py-28">
+  <div class="mx-auto grid max-w-[1280px] grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
+    <div>
+      <h2 class="text-[2rem] leading-[1.15] font-extrabold tracking-[-0.02em] sm:text-[2.4rem]">Academia: formación para cirujanos en el Zulia</h2>
+      <p class="mt-5 text-[1.02rem] leading-relaxed text-slate-300">
+        Además de distribuir implantes, organizamos talleres, sesiones de casos clínicos y charlas con cirujanos invitados en Maracaibo.
+      </p>
+      <figure class="mt-8 overflow-hidden rounded-3xl border border-white/10">
+        <Image src={evento} alt="Asistentes a una actividad académica de IMPLANMED" width={720} class="aspect-[4/3] w-full object-cover" />
+      </figure>
+      <a href={url('/nosotros')} class="mt-6 inline-block text-[0.95rem] font-bold text-morado-rosa hover:underline">Conocer al equipo</a>
+    </div>
+
+    <ol class="divide-y divide-white/10 border-y border-white/10">
+      {programas.map((p) => (
+        <li class="grid grid-cols-1 gap-2 py-7 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-6">
+          <span class:list={['text-[0.8rem] font-bold tracking-[0.12em] uppercase sm:pt-1.5', p.color]}>{p.tag}</span>
+          <div>
+            <h3 class="text-[1.25rem] font-bold">{p.titulo}</h3>
+            <p class="mt-1.5 text-[0.95rem] leading-relaxed text-slate-400">{p.texto}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

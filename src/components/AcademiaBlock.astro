@@ -14,7 +14,7 @@ const programas: { tono: Tono; icon: 'cap' | 'users' | 'mic' | 'award'; color: s
     programas.map((p) => {
       const t = TONOS[p.tono];
       return (
-        <div class:list={['flex flex-col items-center rounded-2xl border border-t-[5px] border-slate-200 bg-white px-6 py-8 text-center text-slate-900 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_16px_32px_-12px_rgb(15_23_42/0.08)]', t.program]}>
+        <div class:list={['flex flex-col items-center rounded-2xl border border-t-[5px] border-slate-200 bg-white px-6 py-8 text-center text-slate-900 transition duration-300 hover:shadow-[0_16px_32px_-12px_rgb(15_23_42/0.08)]', t.program]}>
           <div class:list={['mb-6 flex size-12 items-center justify-center rounded-xl', t.soft]}>
             <Icon name={p.icon} size={24} stroke={p.color} />
           </div>

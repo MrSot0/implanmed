@@ -51,7 +51,7 @@ Backend: proyecto Supabase **implanmed** (`fxwboosshoobtizsgijk`, región us-eas
 
 Los permisos los aplica la base de datos (RLS y permisos por columna), no la interfaz. Todo registro nuevo entra como `usuario`, aunque el cliente envíe otro rol.
 
-Páginas: `/cuenta/ingresar`, `/cuenta/registro`, `/cuenta/recuperar`, `/cuenta/nueva-clave`, `/cuenta` y `/panel`. Código en `src/scripts/auth.ts` (cuentas y funciones del equipo) y `src/scripts/supabase.ts` (cliente, cargado solo donde se usa). La URL y la clave *publishable* van en el código porque son públicas por diseño; se pueden cambiar con las variables de `.env.example`.
+Páginas públicas de acceso: `/cuenta/ingresar`, `/cuenta/registro`, `/cuenta/recuperar`, `/cuenta/nueva-clave`. Área privada (layout `src/layouts/AppLayout.astro`, menú en `src/data/menus.ts`): `/cuenta`, `/cuenta/solicitudes`, `/cuenta/perfil`, `/cuenta/seguridad`, y para el equipo `/panel` y `/panel/usuarios`. Código en `src/scripts/auth.ts` (cuentas y funciones del equipo) y `src/scripts/supabase.ts` (cliente, cargado solo donde se usa). La URL y la clave *publishable* van en el código porque son públicas por diseño; se pueden cambiar con las variables de `.env.example`.
 
 ### Pasos pendientes en el panel de Supabase
 

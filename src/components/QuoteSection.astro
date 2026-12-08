@@ -1,13 +1,13 @@
 ---
 import BrandIcon from './BrandIcon.astro';
 import Icon from './Icon.astro';
-import { waLink } from '../data/site';
+import { SITE, waLink } from '../data/site';
 import { url } from '../data/url';
 import Eyebrow from './Eyebrow.astro';
 import { TONOS, type Tono } from '../data/tonos';
 import { btn, form, link } from '../data/ui';
-interface Props { heading?: 'h1' | 'h2' }
-const { heading: H = 'h2' } = Astro.props;
+interface Props { heading?: 'h1' | 'h2'; address?: boolean }
+const { heading: H = 'h2', address = false } = Astro.props;
 const items: { tono: Tono; label: string; valor: string }[] = [
   { tono: 'coral', label: 'Respuesta', valor: 'Menos de 2 horas hábiles' },
   { tono: 'verde', label: 'Atendemos a', valor: 'Médicos, instituciones y pacientes' },
@@ -36,6 +36,16 @@ const items: { tono: Tono; label: string; valor: string }[] = [
         </div>
       ))}
     </dl>
+
+    {address && (
+      <div class="mt-8 flex items-start gap-3 border-t border-slate-200 pt-6 text-[0.92rem] text-slate-600">
+        <Icon name="pin" size={20} class="mt-0.5 shrink-0 text-morado" />
+        <p>
+          {SITE.address.full}
+          <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" class:list={[link, 'mt-1 block font-semibold']}>Cómo llegar</a>
+        </p>
+      </div>
+    )}
   </div>
 
   <div class="flex-1">
@@ -79,7 +89,7 @@ const items: { tono: Tono; label: string; valor: string }[] = [
         </div>
         <p data-form-error hidden class={form.error}></p>
         <button type="submit" class={btn.submit}>
-          <Icon name="send" size={18} /> ENVIAR POR WHATSAPP
+          <Icon name="send" size={18} /> Enviar por WhatsApp
         </button>
         <p class={form.disclaimer}>Se abrirá WhatsApp con tu solicitud escrita. No guardamos estos datos en el sitio.</p>
       </form>

@@ -1,125 +1,78 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import PageHeader from '../../components/PageHeader.astro';
+import AppLayout from '../../layouts/AppLayout.astro';
 import Icon from '../../components/Icon.astro';
+import BrandIcon from '../../components/BrandIcon.astro';
 import { url } from '../../data/url';
-import { btn, form } from '../../data/ui';
+import { waLink } from '../../data/site';
+import { btn, panel } from '../../data/ui';
 
-const card = 'rounded-[20px] border border-slate-200 bg-white p-6 sm:p-8';
+const stat = 'rounded-2xl border-l-4 bg-white px-3 py-3 shadow-[0_1px_2px_rgb(15_23_42/0.04)] sm:px-5 sm:py-4';
+const quick =
+  'flex items-center gap-3 rounded-xl px-3 py-3 text-[0.9rem] font-semibold text-slate-800 transition-colors hover:bg-slate-50';
 ---
 
-<BaseLayout title="Mi cuenta" noindex>
-  <PageHeader eyebrow="CUENTA" title="Mi cuenta" crumbs={[{ label: 'Mi cuenta' }]} />
+<AppLayout title="Inicio" description="Tus solicitudes de pedido y tus datos, en un solo lugar.">
+  <a slot="actions" href={url('/productos')} class={btn.primary}><Icon name="cart" size={16} /> Nueva solicitud</a>
 
-  <p data-loading class="bg-slate-50 px-4 py-16 text-center text-slate-500 sm:px-[8%]">Cargando tu cuenta...</p>
+  <div data-notice hidden role="status" class="mb-6 flex gap-3 rounded-xl border border-verde-texto/25 bg-verde-suave px-5 py-4 text-[0.9rem] text-slate-700">
+    <Icon name="check" size={20} class="mt-0.5 flex-none text-verde-texto" />
+    <p data-notice-text></p>
+  </div>
 
-  <section data-account hidden class="grid grid-cols-1 items-start gap-6 bg-slate-50 px-4 pt-10 pb-24 text-slate-900 sm:px-[8%] lg:grid-cols-[minmax(0,1fr)_380px]">
-    <div data-notice hidden role="status" class="flex gap-3 rounded-xl border border-verde-texto/25 bg-verde-suave px-5 py-4 text-[0.9rem] text-slate-700 lg:col-span-2">
-      <Icon name="check" size={20} class="mt-0.5 flex-none text-verde-texto" />
-      <p data-notice-text></p>
-    </div>
+  <p class="mb-5 text-[1.15rem] text-slate-700">Hola, <strong data-hello class="text-slate-900"></strong>.</p>
+
+  <dl class="mb-8 grid grid-cols-3 gap-2.5 sm:gap-4">
+    <div class:list={[stat, 'border-azul']}><dt class="text-[0.75rem] leading-tight font-semibold text-slate-500 sm:text-[0.82rem]">Solicitudes enviadas</dt><dd class="mt-1.5 text-[1.6rem] sm:text-[1.9rem] leading-none font-extrabold text-azul-texto" data-stat="total">—</dd></div>
+    <div class:list={[stat, 'border-amarillo']}><dt class="text-[0.75rem] leading-tight font-semibold text-slate-500 sm:text-[0.82rem]">En curso</dt><dd class="mt-1.5 text-[1.6rem] sm:text-[1.9rem] leading-none font-extrabold text-amarillo-texto" data-stat="open">—</dd></div>
+    <div class:list={[stat, 'border-verde']}><dt class="text-[0.75rem] leading-tight font-semibold text-slate-500 sm:text-[0.82rem]">Entregadas</dt><dd class="mt-1.5 text-[1.6rem] sm:text-[1.9rem] leading-none font-extrabold text-verde-texto" data-stat="done">—</dd></div>
+  </dl>
+
+  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <section class={panel} aria-labelledby="recientes">
+      <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
+        <h2 id="recientes" class="text-[1.05rem] font-bold">Solicitudes recientes</h2>
+        <a href={url('/cuenta/solicitudes')} class={btn.link}>Ver todas</a>
+      </div>
+      <ul data-orders class="divide-y divide-slate-100"></ul>
+      <div data-empty hidden class="flex flex-col items-start gap-3 px-5 py-8 text-[0.92rem] text-slate-600 sm:px-6">
+        <p>Aún no has enviado solicitudes con tu cuenta. Elige los productos en el catálogo y envíalos desde "Mi solicitud".</p>
+        <a href={url('/productos')} class={btn.primary}>Ir al catálogo</a>
+      </div>
+      <p data-error hidden role="alert" class="px-6 py-6 text-[0.88rem] font-semibold text-red-700"></p>
+    </section>
 
     <div class="flex flex-col gap-6">
-      <div class:list={[card, 'flex flex-wrap items-center gap-5']}>
-        <span data-avatar class="flex size-16 flex-none items-center justify-center rounded-full bg-lila text-xl font-extrabold text-morado"></span>
-        <div class="min-w-0 flex-1">
-          <p class="text-[1.3rem] font-extrabold" data-name></p>
-          <p class="truncate text-[0.9rem] text-slate-500" data-email></p>
-          <p class="mt-1.5 flex flex-wrap gap-1.5">
-            <span class="rounded-full bg-lila-suave px-3 py-1 text-[0.75rem] font-bold text-morado-oscuro" data-perfil></span>
-            <span data-role hidden class="rounded-full bg-azul-suave px-3 py-1 text-[0.75rem] font-bold text-azul-texto"></span>
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <a data-panel hidden href={url('/panel')} class:list={[btn.primary]}><Icon name="clipboard" size={16} /> Panel interno</a>
-          <button type="button" data-logout class="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-[0.85rem] font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50">
-            <Icon name="logout" size={16} /> Cerrar sesión
-          </button>
-        </div>
-      </div>
+      <section data-staff hidden class:list={[panel, 'border-azul/40 bg-azul-tint p-5']} aria-labelledby="equipo">
+        <h2 id="equipo" class="text-[1.05rem] font-bold">Equipo</h2>
+        <p class="mt-1 text-[0.9rem] text-slate-600"><strong data-pending class="text-azul-texto">—</strong> solicitudes recibidas esperan respuesta.</p>
+        <a href={url('/panel')} class:list={[btn.primary, 'mt-4']}><Icon name="inbox" size={16} /> Abrir solicitudes</a>
+      </section>
 
-      <div class={card}>
-        <div class="mb-5 flex items-center justify-between gap-4">
-          <h2 class="text-[1.2rem] font-bold">Mis solicitudes</h2>
-          <a href={url('/productos')} class={btn.link}>Nueva solicitud</a>
-        </div>
-        <ul data-orders class="flex flex-col divide-y divide-slate-100"></ul>
-        <p data-orders-error hidden class={form.error}></p>
-        <div data-orders-empty hidden class="flex flex-col items-start gap-3 text-[0.9rem] text-slate-600">
-          <p>Todavía no has enviado solicitudes con tu cuenta.</p>
-          <a href={url('/productos')} class={btn.primary}>Ver catálogo</a>
-        </div>
-        <p class="mt-5 text-[0.78rem] text-slate-400">
-          El estado lo actualiza nuestro equipo a medida que avanza tu pedido. Para dudas puntuales, escríbenos por WhatsApp con el código.
-        </p>
-      </div>
+      <section class:list={[panel, 'p-2']} aria-labelledby="accesos">
+        <h2 id="accesos" class="px-3 pt-3 pb-1 text-[0.7rem] font-bold tracking-[0.14em] text-slate-400 uppercase">Accesos rápidos</h2>
+        <a href={url('/cuenta/perfil')} class={quick}>
+          <span class="grid size-9 place-items-center rounded-full bg-coral-suave text-coral-texto"><Icon name="user" size={17} /></span>
+          <span class="flex-1">Mis datos <span data-missing hidden class="block text-[0.78rem] font-normal text-coral-texto">Faltan datos por completar</span></span>
+        </a>
+        <a href={url('/carrito')} class={quick}>
+          <span class="grid size-9 place-items-center rounded-full bg-lila text-morado"><Icon name="cart" size={17} /></span>
+          <span class="flex-1">Mi solicitud en curso</span>
+        </a>
+        <a href={waLink('Hola, tengo una consulta sobre mi cuenta en el sitio web.')} target="_blank" rel="noopener" class={quick}>
+          <span class="grid size-9 place-items-center rounded-full bg-verde-suave text-verde-texto"><BrandIcon name="whatsapp" size={17} /></span>
+          <span class="flex-1">Escribir por WhatsApp</span>
+        </a>
+      </section>
     </div>
-
-    <form id="perfil" novalidate class:list={[card, 'flex flex-col gap-[18px] lg:sticky lg:top-[calc(var(--spacing-nav)+24px)]']}>
-      <h2 class="text-[1.2rem] font-bold">Mis datos</h2>
-      <div class={form.field}><label for="a-nombre" class={form.label}>Nombre y apellido <span class="text-red-500">*</span></label><input id="a-nombre" name="nombre" autocomplete="name" required class={form.input} /></div>
-      <div class={form.field}><label for="a-doc" class={form.label}>Cédula o RIF <span class="text-red-500">*</span></label><input id="a-doc" name="doc" required pattern="[VvEeJjGgPp]-?[0-9]{5,9}(-?[0-9])?" class={form.input} /></div>
-      <div class={form.field}><label for="a-tel" class={form.label}>Teléfono / WhatsApp <span class="text-red-500">*</span></label><input id="a-tel" name="telefono" type="tel" autocomplete="tel" required pattern="[+0-9 ()-]{7,}" class={form.input} /></div>
-      <div class={form.field}>
-        <label for="a-perfil" class={form.label}>Soy <span class="text-red-500">*</span></label>
-        <select id="a-perfil" name="perfil" required class:list={[form.input, 'select-arrow']}>
-          <option>Médico / Cirujano</option>
-          <option>Institución de salud</option>
-          <option>Paciente o familiar</option>
-        </select>
-      </div>
-      <div class={form.field}><label for="a-inst" class={form.label}>Clínica u hospital</label><input id="a-inst" name="institucion" autocomplete="organization" class={form.input} /></div>
-      <div class={form.field}><label for="a-ciudad" class={form.label}>Ciudad</label><input id="a-ciudad" name="ciudad" autocomplete="address-level2" class={form.input} /></div>
-      <p data-form-error hidden role="alert" class={form.error}></p>
-      <button type="submit" class={btn.submit}>GUARDAR CAMBIOS</button>
-      <p class={form.disclaimer}>El correo no se puede cambiar desde aquí. Escríbenos si necesitas actualizarlo.</p>
-    </form>
-  </section>
-</BaseLayout>
+  </div>
+</AppLayout>
 
 <script>
-  import { auth, initials, isStaff, ROLE_LABEL, type Account, type Perfil } from '../../scripts/auth';
+  import { auth, staff, isStaff } from '../../scripts/auth';
+  import { session } from '../../scripts/session';
+  import { renderOrderRow } from '../../scripts/status';
   import { variantLabel } from '../../scripts/cart';
-  import { renderStatus } from '../../scripts/status';
-  import { validateForm, showFormError, setBusy } from '../../scripts/forms';
-  import { toast } from '../../scripts/ui';
-  import { url } from '../../data/url';
 
-  const me = await auth.refresh().catch(() => null);
-  if (!me) {
-    location.replace(`${url('/cuenta/ingresar')}?next=${encodeURIComponent(location.pathname)}`);
-  } else {
-    document.querySelector<HTMLElement>('[data-loading]')!.hidden = true;
-    document.querySelector<HTMLElement>('[data-account]')!.hidden = false;
-    render(me);
-    loadOrders();
-  }
-
-  function render(account: Account) {
-    document.querySelector('[data-avatar]')!.textContent = initials(account.nombre || account.email);
-    document.querySelector('[data-name]')!.textContent = account.nombre || 'Sin nombre';
-    document.querySelector('[data-email]')!.textContent = account.email;
-    document.querySelector('[data-perfil]')!.textContent = account.institucion
-      ? `${account.perfil} · ${account.institucion}`
-      : account.perfil;
-    const role = document.querySelector<HTMLElement>('[data-role]')!;
-    role.hidden = account.role === 'usuario';
-    role.textContent = ROLE_LABEL[account.role];
-    document.querySelector<HTMLElement>('[data-panel]')!.hidden = !isStaff(account);
-    const fields: Record<string, string | null | undefined> = {
-      'a-nombre': account.nombre,
-      'a-doc': account.doc,
-      'a-tel': account.telefono,
-      'a-perfil': account.perfil,
-      'a-inst': account.institucion,
-      'a-ciudad': account.ciudad,
-    };
-    for (const [id, value] of Object.entries(fields)) {
-      (document.getElementById(id) as HTMLInputElement).value = value ?? '';
-    }
-  }
-
-  // Avisos de llegada (correo confirmado o contraseña cambiada)
   const params = new URLSearchParams(location.search);
   const notice = params.has('bienvenida')
     ? 'Cuenta activada. Completa tus datos y desde ahora se llenarán solos en cada solicitud.'
@@ -132,72 +85,30 @@ const card = 'rounded-[20px] border border-slate-200 bg-white p-6 sm:p-8';
     history.replaceState(null, '', location.pathname);
   }
 
-  async function loadOrders() {
-    const list = document.querySelector<HTMLElement>('[data-orders]')!;
-    try {
-      const orders = await auth.myOrders();
-      document.querySelector<HTMLElement>('[data-orders-empty]')!.hidden = orders.length > 0;
-      const fmt = new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'short', year: 'numeric' });
-      for (const o of orders) {
-        const li = document.createElement('li');
-        li.className = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-4 first:pt-0 last:pb-0';
-        const units = o.items.reduce((n, i) => n + i.qty, 0);
-        const summary = o.items
-          .slice(0, 2)
-          .map((i) => {
-            const v = variantLabel(i.variant);
-            return `${i.qty} × ${i.title}${v ? ` (${v})` : ''}`;
-          })
-          .join(', ');
-        const rest = o.items.length > 2 ? ` y ${o.items.length - 2} más` : '';
-        const head = document.createElement('div');
-        head.className = 'flex flex-wrap items-center gap-3';
-        const code = document.createElement('strong');
-        code.className = 'font-mono text-[0.9rem] text-morado';
-        code.textContent = o.code;
-        head.append(code, renderStatus(o.status));
-        const date = document.createElement('span');
-        date.className = 'text-[0.82rem] text-slate-500';
-        date.textContent = `${fmt.format(new Date(o.created_at))} · ${units} ${units === 1 ? 'unidad' : 'unidades'}`;
-        const detail = document.createElement('p');
-        detail.className = 'w-full text-[0.86rem] text-slate-600';
-        detail.textContent = summary + rest;
-        li.append(head, date, detail);
-        list.appendChild(li);
-      }
-    } catch (err) {
-      const box = document.querySelector<HTMLElement>('[data-orders-error]')!;
-      box.textContent = err instanceof Error ? err.message : 'No pudimos cargar tus solicitudes.';
-      box.hidden = false;
-    }
+  const me = await session;
+  document.querySelector('[data-hello]')!.textContent = (me.nombre || me.email).split(/\s+/)[0];
+  document.querySelector<HTMLElement>('[data-missing]')!.hidden = !!(me.nombre && me.doc && me.telefono);
+
+  if (isStaff(me)) {
+    document.querySelector<HTMLElement>('[data-staff]')!.hidden = false;
+    staff
+      .orders('recibido')
+      .then((o) => (document.querySelector('[data-pending]')!.textContent = String(o.length)))
+      .catch(() => undefined);
   }
 
-  const form = document.getElementById('perfil') as HTMLFormElement;
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!validateForm(form)) return;
-    const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()]));
-    setBusy(form, true, 'Guardando...');
-    try {
-      const updated = await auth.updateProfile({
-        nombre: d.nombre,
-        doc: d.doc.toUpperCase(),
-        telefono: d.telefono,
-        perfil: d.perfil as Perfil,
-        institucion: d.institucion || null,
-        ciudad: d.ciudad || null,
-      });
-      render(updated);
-      toast('Datos guardados');
-    } catch (err) {
-      showFormError(form, err instanceof Error ? err.message : 'No pudimos guardar los cambios.');
-    } finally {
-      setBusy(form, false);
-    }
-  });
-
-  document.querySelector('[data-logout]')!.addEventListener('click', async () => {
-    await auth.signOut();
-    location.href = url('/');
-  });
+  try {
+    const orders = await auth.myOrders();
+    const set = (k: string, n: number) => (document.querySelector(`[data-stat="${k}"]`)!.textContent = String(n));
+    set('total', orders.length);
+    set('open', orders.filter((o) => o.status !== 'entregado' && o.status !== 'cancelado').length);
+    set('done', orders.filter((o) => o.status === 'entregado').length);
+    document.querySelector<HTMLElement>('[data-empty]')!.hidden = orders.length > 0;
+    const ul = document.querySelector('[data-orders]')!;
+    orders.slice(0, 4).forEach((o) => ul.appendChild(renderOrderRow(o, variantLabel)));
+  } catch (err) {
+    const box = document.querySelector<HTMLElement>('[data-error]')!;
+    box.textContent = err instanceof Error ? err.message : 'No pudimos cargar tus solicitudes.';
+    box.hidden = false;
+  }
 </script>

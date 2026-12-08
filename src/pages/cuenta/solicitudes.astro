@@ -1,0 +1,67 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { url } from '../../data/url';
+import { btn, form, panel } from '../../data/ui';
+---
+
+<AppLayout title="Mis solicitudes" description="Cada pedido que enviaste con tu cuenta y en qué punto está. El estado lo actualiza nuestro equipo.">
+  <a slot="actions" href={url('/productos')} class={btn.primary}><Icon name="cart" size={16} /> Nueva solicitud</a>
+
+  <section class={panel}>
+    <div class="flex flex-wrap items-end gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+      <div class={form.field}>
+        <label for="f-estado" class={form.label}>Estado</label>
+        <select id="f-estado" class:list={[form.input, 'select-arrow min-w-48 py-2 text-[0.85rem]']}>
+          <option value="">Todas</option>
+          <option value="abiertas">En curso</option>
+          <option value="entregado">Entregadas</option>
+          <option value="cancelado">Canceladas</option>
+        </select>
+      </div>
+      <p data-count class="pb-2 text-[0.85rem] text-slate-500"></p>
+    </div>
+    <ul data-orders class="divide-y divide-slate-100"></ul>
+    <div data-empty hidden class="flex flex-col items-start gap-3 px-5 py-8 text-[0.92rem] text-slate-600 sm:px-6">
+      <p data-empty-text>Aún no has enviado solicitudes con tu cuenta.</p>
+      <a href={url('/productos')} class={btn.primary}>Ir al catálogo</a>
+    </div>
+    <p data-error hidden role="alert" class="px-6 py-6 text-[0.88rem] font-semibold text-red-700"></p>
+  </section>
+  <p class="mt-4 text-[0.82rem] text-slate-500">¿Dudas sobre una solicitud? Escríbenos por WhatsApp con su código.</p>
+</AppLayout>
+
+<script>
+  import { auth, type RemoteOrder } from '../../scripts/auth';
+  import { session } from '../../scripts/session';
+  import { renderOrderRow } from '../../scripts/status';
+  import { variantLabel } from '../../scripts/cart';
+
+  await session;
+  const ul = document.querySelector('[data-orders]')!;
+  const filter = document.getElementById('f-estado') as HTMLSelectElement;
+  let orders: RemoteOrder[] = [];
+
+  function render() {
+    const f = filter.value;
+    const shown = orders.filter((o) =>
+      !f ? true : f === 'abiertas' ? o.status !== 'entregado' && o.status !== 'cancelado' : o.status === f,
+    );
+    ul.replaceChildren(...shown.map((o) => renderOrderRow(o, variantLabel)));
+    document.querySelector('[data-count]')!.textContent = `${shown.length} de ${orders.length}`;
+    document.querySelector<HTMLElement>('[data-empty]')!.hidden = shown.length > 0;
+    document.querySelector('[data-empty-text]')!.textContent = orders.length
+      ? 'No hay solicitudes con ese estado.'
+      : 'Aún no has enviado solicitudes con tu cuenta.';
+  }
+
+  try {
+    orders = await auth.myOrders();
+    render();
+  } catch (err) {
+    const box = document.querySelector<HTMLElement>('[data-error]')!;
+    box.textContent = err instanceof Error ? err.message : 'No pudimos cargar tus solicitudes.';
+    box.hidden = false;
+  }
+  filter.addEventListener('change', render);
+</script>

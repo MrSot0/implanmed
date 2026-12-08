@@ -1,0 +1,61 @@
+---
+// Líneas de producto: paneles con el color de cada línea. Las fotos ya están en el hero.
+import { getCollection } from 'astro:content';
+import Icon from '../Icon.astro';
+import { CATEGORIAS } from '../../data/categorias';
+import { url } from '../../data/url';
+import { h2 } from '../../data/ui';
+
+const productos = (await getCollection('productos', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
+
+const TINTE = {
+  azul: { box: 'bg-azul-tint', text: 'text-azul-texto', dot: 'bg-azul', line: 'border-azul/25' },
+  verde: { box: 'bg-verde-tint', text: 'text-verde-texto', dot: 'bg-verde', line: 'border-verde/30' },
+  coral: { box: 'bg-coral-tint', text: 'text-coral-texto', dot: 'bg-coral', line: 'border-coral/30' },
+  amarillo: { box: 'bg-amarillo-tint', text: 'text-amarillo-texto', dot: 'bg-amarillo', line: 'border-amarillo/50' },
+} as const;
+---
+
+<section id="soluciones" class="bg-white px-4 py-20 text-slate-900 sm:px-[6%] lg:py-28">
+  <div class="mx-auto max-w-[1280px]">
+    <div class="mb-12 grid grid-cols-1 items-end gap-6 lg:grid-cols-2">
+      <h2 class={h2}>Cuatro líneas, un solo proveedor para el pabellón</h2>
+      <p class="max-w-xl text-[1.02rem] leading-relaxed text-slate-600 lg:justify-self-end">
+        Implantes en titanio grado médico con trazabilidad por pieza, e insumos estériles en stock permanente en Maracaibo.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {CATEGORIAS.map((c, i) => {
+        const t = TINTE[c.tono];
+        const items = productos.filter((p) => p.data.category === c.slug);
+        const href = url(`/productos/categoria/${c.slug}`);
+        return (
+          <article class:list={['flex flex-col rounded-3xl p-7 sm:p-8', t.box]}>
+            <div class="mb-4 flex items-center justify-between gap-4">
+              <span class:list={['font-mono text-[0.85rem] font-bold', t.text]}>0{i + 1}</span>
+              <span class:list={['rounded-full bg-white/70 px-3 py-1 text-[0.75rem] font-bold', t.text]}>{c.badge}</span>
+            </div>
+            <h3 class="text-[1.5rem] leading-tight font-extrabold tracking-[-0.01em]">
+              <a href={href} class="hover:underline hover:decoration-2 hover:underline-offset-4">{c.nombre}</a>
+            </h3>
+            <p class="mt-3 text-[0.95rem] leading-relaxed text-slate-600">{c.resumen}</p>
+            <ul class:list={['mt-6 border-y', t.line]}>
+              {items.slice(0, 3).map((p) => (
+                <li class:list={['border-b last:border-b-0', t.line]}>
+                  <a href={url(`/productos/${p.id}`)} class="flex items-center justify-between gap-3 py-3 text-[0.92rem] font-semibold text-slate-800 hover:text-slate-950">
+                    <span class="flex items-center gap-2.5"><span class:list={['size-1.5 rounded-full', t.dot]}></span>{p.data.title}</span>
+                    <Icon name="right" size={15} class="shrink-0 text-slate-400" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a href={href} class:list={['mt-6 inline-flex items-center gap-1.5 self-start text-[0.92rem] font-bold hover:underline', t.text]}>
+              Ver los {items.length} productos <Icon name="right" size={15} />
+            </a>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</section>
