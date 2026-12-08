@@ -1,0 +1,333 @@
+---
+// Hero de la portada: carrusel con la imagen en media luna ocupando la mitad de la pantalla.
+import { Image } from 'astro:assets';
+import Icon from '../Icon.astro';
+import BrandIcon from '../BrandIcon.astro';
+import columna from '../../assets/img/columna-neuro.webp';
+import trauma from '../../assets/img/traumatologia.webp';
+import craneo from '../../assets/img/craneo-maxilo.webp';
+import insumos from '../../assets/img/insumos-medicos.webp';
+import { url } from '../../data/url';
+import { waLink } from '../../data/site';
+
+const slides = [
+  {
+    tag: 'Columna y neurocirugía',
+    dot: 'bg-azul',
+    title: 'Sistemas de fijación y reconstrucción de columna',
+    text: 'Implantes cervicales, lumbares y torácicos en titanio grado médico, con certificación ISO y trazabilidad de cada pieza.',
+    img: columna,
+    alt: 'Tornillos pediculares fijados a una columna vertebral',
+    href: '/productos/categoria/columna',
+  },
+  {
+    tag: 'Traumatología y osteosíntesis',
+    dot: 'bg-verde',
+    title: 'Implantes para traumatología y osteosíntesis',
+    text: 'Mini fragmentos, placas DCP, L y T en titanio quirúrgico. Fijación interna y fijadores externos.',
+    img: trauma,
+    alt: 'Radiografía con placas de osteosíntesis',
+    href: '/productos/categoria/traumatologia',
+  },
+  {
+    tag: 'Cráneo buco maxilofacial',
+    dot: 'bg-coral',
+    title: 'Cirugía cráneo buco maxilofacial a la medida',
+    text: 'Placas, mallas y sistemas de reconstrucción facial adaptados a la anatomía de cada paciente, con guías quirúrgicas.',
+    img: craneo,
+    alt: 'Modelo de cráneo e instrumental maxilofacial',
+    href: '/productos/categoria/maxilofacial',
+  },
+  {
+    tag: 'Insumos médicos',
+    dot: 'bg-amarillo',
+    title: 'Insumos y descartables para pabellón',
+    text: 'Material estéril, vestimenta quirúrgica y complementos de pabellón. Entrega inmediata en Maracaibo.',
+    img: insumos,
+    alt: 'Insumos médicos y material estéril',
+    href: '/productos/categoria/insumos',
+  },
+];
+
+const arrow =
+  'grid size-12 place-items-center rounded-full border border-white/20 text-white transition-colors hover:border-morado-rosa hover:bg-morado-rosa/15';
+---
+
+<section
+  id="inicio"
+  data-carousel
+  aria-roledescription="carrusel"
+  aria-label="Líneas de producto"
+  class="hero relative isolate flex min-h-svh flex-col overflow-hidden bg-[#1a0b22] text-white"
+>
+  <!-- Fondo morado con luces que se mueven lentamente -->
+  <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_0%_100%,#3b1248_0%,#1a0b22_55%,#0e0614_100%)]"></div>
+  <div aria-hidden="true" class="orb absolute -bottom-40 -left-40 -z-10 size-[520px] rounded-full bg-morado/40 blur-[120px]"></div>
+  <div aria-hidden="true" class="orb orb-b absolute top-10 left-[30%] -z-10 size-[360px] rounded-full bg-morado-rosa/20 blur-[110px]"></div>
+
+  <!-- Imágenes en media luna -->
+  <div class="moon-wrap pointer-events-none absolute inset-x-0 top-0 h-[46svh] lg:inset-y-0 lg:right-0 lg:left-auto lg:h-auto lg:w-1/2">
+    <div aria-hidden="true" class="moon-rim absolute inset-0 bg-linear-to-b from-morado-claro to-morado-oscuro"></div>
+    <div aria-hidden="true" class="moon-rim moon-rim-2 absolute inset-0 border-morado-rosa/40"></div>
+    {
+      slides.map((s, i) => (
+        <div data-image data-active={i === 0 ? 'true' : 'false'} class="moon absolute inset-0 overflow-hidden">
+          <Image
+            src={s.img}
+            alt=""
+            width={1100}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 ? 'high' : undefined}
+            class="moon-img size-full object-cover"
+          />
+          <div aria-hidden="true" class="absolute inset-0 bg-linear-to-r from-morado-oscuro/45 via-transparent to-transparent mix-blend-multiply"></div>
+        </div>
+      ))
+    }
+  </div>
+
+  <!-- Textos -->
+  <div class="relative z-10 flex flex-1 items-end px-4 pt-[calc(46svh+24px)] pb-8 sm:px-[6%] lg:items-center lg:pt-[calc(var(--spacing-nav)+40px)] lg:pb-32">
+    <div class="grid w-full lg:w-1/2 lg:pr-12">
+      {
+        slides.map((s, i) => {
+          const H = i === 0 ? 'h1' : 'h2';
+          return (
+            <div
+              data-slide
+              data-active={i === 0 ? 'true' : 'false'}
+              role="group"
+              aria-roledescription="lámina"
+              aria-label={`${i + 1} de ${slides.length}: ${s.tag}`}
+              aria-hidden={i === 0 ? undefined : 'true'}
+              class="slide col-start-1 row-start-1"
+            >
+              <p class="rise mb-5 inline-flex items-center gap-2.5 rounded-full border border-morado-rosa/30 bg-morado/25 py-1.5 pr-4 pl-3 text-[0.8rem] font-bold tracking-[0.08em] text-lila uppercase" style="--d:0ms">
+                <span class:list={['size-2 rounded-full', s.dot]} />
+                {s.tag}
+              </p>
+              <H class="rise text-[2rem] leading-[1.08] font-extrabold tracking-[-0.03em] sm:text-[2.6rem] lg:text-[3.5rem]" style="--d:90ms">
+                {s.title}
+              </H>
+              <p class="rise mt-5 max-w-[34rem] text-[1.05rem] leading-relaxed text-lila/80" style="--d:180ms">{s.text}</p>
+              <div class="rise mt-8 flex flex-col gap-3 sm:flex-row" style="--d:270ms">
+                <a href={url(s.href)} tabindex={i === 0 ? undefined : -1} class="inline-flex items-center justify-center gap-2 rounded-xl bg-morado-claro px-7 py-4 font-bold shadow-[0_10px_30px_-8px_rgb(196_127_208/0.6)] transition-colors hover:bg-morado">
+                  Ver productos <Icon name="right" size={18} />
+                </a>
+                <a href={waLink(`Hola, quiero cotizar productos de ${s.tag.toLowerCase()}.`)} target="_blank" rel="noopener" tabindex={i === 0 ? undefined : -1} class="inline-flex items-center justify-center gap-2.5 rounded-xl border border-white/25 px-7 py-4 font-semibold transition-colors hover:border-white/50 hover:bg-white/5">
+                  <BrandIcon name="whatsapp" size={20} /> Pedir presupuesto
+                </a>
+              </div>
+            </div>
+          );
+        })
+      }
+    </div>
+  </div>
+
+  <!-- Controles -->
+  <div class="relative z-10 flex items-center justify-between gap-6 px-4 pb-8 sm:px-[6%] lg:absolute lg:bottom-10 lg:left-0 lg:w-1/2 lg:pb-0">
+    <div class="flex items-center gap-4">
+      <span class="font-mono text-[0.9rem] text-lila/70"><span data-current class="text-[1.4rem] font-bold text-white">01</span> / 0{slides.length}</span>
+      <div role="tablist" aria-label="Elegir lámina" class="flex gap-2">
+        {
+          slides.map((s, i) => (
+            <button
+              role="tab"
+              data-dot={i}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              aria-label={s.tag}
+              class="relative h-1.5 w-8 overflow-hidden rounded-full bg-white/15 aria-selected:w-14 transition-[width] duration-500"
+            >
+              <span data-progress class="absolute inset-y-0 left-0 w-0 rounded-full bg-morado-rosa" />
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button data-prev aria-label="Lámina anterior" class={arrow}><Icon name="left" size={18} /></button>
+      <button data-next aria-label="Lámina siguiente" class={arrow}><Icon name="right" size={18} /></button>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Media luna: elipse anclada al borde derecho (escritorio) o superior (móvil). */
+  .moon,
+  .moon-rim {
+    clip-path: ellipse(95% 100% at 50% 0%);
+  }
+  .moon-rim {
+    transform: translateY(14px);
+    opacity: 0.9;
+  }
+  .moon-rim-2 {
+    transform: translateY(32px);
+    background: rgb(196 127 208 / 0.12);
+  }
+  @media (min-width: 1024px) {
+    .moon,
+    .moon-rim {
+      clip-path: ellipse(100% 78% at 100% 50%);
+    }
+    .moon-rim {
+      transform: translateX(-18px);
+    }
+    .moon-rim-2 {
+      transform: translateX(-44px);
+    }
+  }
+
+  /* Cambio de lámina: la media luna se abre, la imagen se acerca y los textos suben en cascada. */
+  .moon {
+    opacity: 0;
+    transition: opacity 900ms ease;
+  }
+  .moon[data-active='true'] {
+    opacity: 1;
+    animation: moon-open 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .moon[data-active='true'] .moon-img {
+    animation: ken 7s ease-out both;
+  }
+  @keyframes moon-open {
+    from { clip-path: ellipse(55% 60% at 50% 0%); }
+  }
+  @media (min-width: 1024px) {
+    @keyframes moon-open {
+      from { clip-path: ellipse(55% 50% at 100% 50%); }
+    }
+  }
+  @keyframes ken {
+    from { transform: scale(1.14); }
+    to { transform: scale(1.02); }
+  }
+
+  .slide {
+    visibility: hidden;
+    transition: visibility 0s linear 500ms;
+  }
+  .slide[data-active='true'] {
+    visibility: visible;
+    transition: none;
+  }
+  .slide .rise {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 400ms ease, transform 400ms ease;
+  }
+  .slide[data-active='true'] .rise {
+    animation: rise 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--d) + 150ms);
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(26px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .orb { animation: drift 16s ease-in-out infinite alternate; }
+  .orb-b { animation-duration: 21s; animation-direction: alternate-reverse; }
+  @keyframes drift {
+    to { transform: translate(60px, -40px) scale(1.12); }
+  }
+
+  [data-progress].run {
+    animation: progress var(--interval) linear forwards;
+  }
+  @keyframes progress { to { width: 100%; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .moon[data-active='true'],
+    .moon[data-active='true'] .moon-img,
+    .slide[data-active='true'] .rise,
+    .orb { animation: none; }
+    .slide[data-active='true'] .rise { opacity: 1; transform: none; }
+  }
+</style>
+
+<script>
+  const INTERVAL = 7000;
+
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
+    const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
+    const images = [...root.querySelectorAll<HTMLElement>('[data-image]')];
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+    const current = root.querySelector<HTMLElement>('[data-current]')!;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    root.style.setProperty('--interval', `${INTERVAL}ms`);
+    let index = 0;
+    let timer: number | undefined;
+    let paused = false;
+
+    function render() {
+      slides.forEach((s, i) => {
+        const on = i === index;
+        s.dataset.active = String(on);
+        if (on) s.removeAttribute('aria-hidden');
+        else s.setAttribute('aria-hidden', 'true');
+        s.querySelectorAll('a').forEach((a) => (on ? a.removeAttribute('tabindex') : a.setAttribute('tabindex', '-1')));
+      });
+      images.forEach((img, i) => (img.dataset.active = String(i === index)));
+      dots.forEach((d, i) => d.setAttribute('aria-selected', String(i === index)));
+      current.textContent = String(index + 1).padStart(2, '0');
+      runProgress();
+    }
+
+    // Barra de progreso de la lámina activa (se reinicia en cada cambio).
+    function runProgress() {
+      root.querySelectorAll<HTMLElement>('[data-progress]').forEach((p, i) => {
+        p.classList.remove('run');
+        p.style.width = i < index ? '100%' : '0';
+      });
+      if (reduced || paused) return;
+      const bar = dots[index].querySelector<HTMLElement>('[data-progress]')!;
+      void bar.offsetWidth;
+      bar.classList.add('run');
+    }
+
+    const go = (i: number) => {
+      index = (i + slides.length) % slides.length;
+      render();
+      start();
+    };
+    const stop = () => {
+      window.clearTimeout(timer);
+      paused = true;
+      root.querySelectorAll<HTMLElement>('[data-progress].run').forEach((p) => (p.style.animationPlayState = 'paused'));
+    };
+    function start() {
+      window.clearTimeout(timer);
+      paused = false;
+      if (reduced) return;
+      root.querySelectorAll<HTMLElement>('[data-progress]').forEach((p) => (p.style.animationPlayState = 'running'));
+      timer = window.setTimeout(() => go(index + 1), INTERVAL);
+    }
+
+    root.querySelector('[data-prev]')!.addEventListener('click', () => go(index - 1));
+    root.querySelector('[data-next]')!.addEventListener('click', () => go(index + 1));
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') go(index + 1);
+      if (e.key === 'ArrowLeft') go(index - 1);
+    });
+    root.addEventListener('focusin', stop);
+    root.addEventListener('focusout', (e) => {
+      if (!root.contains(e.relatedTarget as Node)) go(index);
+    });
+
+    let x0: number | null = null;
+    root.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener('touchend', (e) => {
+      if (x0 !== null) {
+        const dx = e.changedTouches[0].clientX - x0;
+        if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1));
+      }
+      x0 = null;
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : go(index)));
+    render();
+    start();
+  });
+</script>

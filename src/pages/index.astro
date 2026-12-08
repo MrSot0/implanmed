@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/home/Hero.astro';
+import HeroCarousel from '../components/home/HeroCarousel.astro';
 import Lines from '../components/home/Lines.astro';
 import Services from '../components/home/Services.astro';
 import Academia from '../components/home/Academia.astro';
@@ -12,7 +12,7 @@ const posts = (await getPosts()).slice(0, 4);
 ---
 
 <BaseLayout>
-  <Hero />
+  <HeroCarousel />
   <Lines />
   <Services />
   <Academia />
