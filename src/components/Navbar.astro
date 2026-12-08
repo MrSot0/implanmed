@@ -44,6 +44,20 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
       class="rounded-lg border-[1.5px] border-morado px-2.5 py-1.5 text-xs font-semibold text-morado transition-colors hover:bg-morado-oscuro hover:text-white lg:px-5 lg:py-2 lg:text-[0.9rem]"
       >Cotizar</a
     >
+    <a
+      href={url('/cuenta/ingresar')}
+      data-account-link
+      aria-label="Ingresar o crear cuenta"
+      class="relative inline-flex items-center gap-2 p-2 text-slate-700 hover:text-slate-900"
+    >
+      <span data-account-icon class="inline-flex"><Icon name="user" size={20} /></span>
+      <span
+        data-account-initials
+        hidden
+        class="size-7 rounded-full bg-lila text-center text-[0.72rem] leading-7 font-extrabold text-morado"
+      ></span>
+      <span data-account-text class="hidden text-[0.88rem] font-semibold xl:inline">Ingresar</span>
+    </a>
     <a href={url('/carrito')} aria-label="Ver solicitud de pedido" class="relative inline-flex p-2 text-slate-700 hover:text-slate-900">
       <Icon name="cart" size={20} />
       <span

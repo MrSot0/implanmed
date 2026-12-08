@@ -39,6 +39,12 @@ Las clases que dependen de la línea de producto están completas en `src/data/t
 
 El sitio es estático. El cliente arma una **solicitud de pedido** (productos, opciones y cantidades), completa sus datos en `/checkout` y el sitio abre WhatsApp con el pedido escrito y un código `IMP-AAAAMMDD-XXXX`. No hay cobros en línea: el asesor responde con el presupuesto formal. Si un producto tiene `price`, se muestra como precio de referencia.
 
+## Cuentas de cliente
+
+Páginas en `src/pages/cuenta/`: `ingresar`, `registro`, `recuperar` y `cuenta` (datos del cliente e historial de solicitudes). Con sesión iniciada, el checkout se completa solo con los datos de la cuenta. La navbar muestra "Ingresar" o las iniciales del cliente.
+
+**Todavía no hay backend.** Las páginas usan la interfaz `AuthProvider` de `src/scripts/auth.ts`. El proveedor actual es de demostración: guarda las cuentas solo en el navegador del visitante, y las páginas lo avisan con un recuadro amarillo. Para pasar a producción hay que implementar `AuthProvider` contra el backend elegido y cambiar la línea `export const auth = ...`; las páginas no cambian. La recuperación de contraseña en modo demo no envía correos.
+
 ## CMS (blog y catálogo)
 
 El panel está en `/admin` y usa [Sveltia CMS](https://github.com/sveltia/sveltia-cms) con backend de GitHub. Cada cambio guardado es un commit en `main`, y Vercel vuelve a publicar el sitio en uno o dos minutos.

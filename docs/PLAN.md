@@ -25,7 +25,7 @@
 Objetivo: que los pedidos no dependan solo de WhatsApp y que los clientes recurrentes (clínicas, cirujanos) vean su historial.
 
 - Backend con Supabase (Postgres + Auth): tablas `customers`, `orders`, `order_items`, `quotes`.
-- Registro e inicio de sesión (correo o enlace mágico) para médicos e instituciones.
+- Registro e inicio de sesión para médicos e instituciones. **Frontend listo** (`/cuenta/*`, interfaz `AuthProvider` en `src/scripts/auth.ts`); falta el proveedor real que reemplace al de demostración.
 - Al enviar el checkout se guarda el pedido en la base de datos y además se abre WhatsApp.
 - Panel interno para el equipo: estados del pedido (recibido, cotizado, aprobado por el seguro, programado, entregado, facturado).
 - Correo de confirmación al cliente.

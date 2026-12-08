@@ -1,0 +1,169 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Icon from '../../components/Icon.astro';
+import { url } from '../../data/url';
+import { btn, form } from '../../data/ui';
+
+const card = 'rounded-[20px] border border-slate-200 bg-white p-6 sm:p-8';
+---
+
+<BaseLayout title="Mi cuenta" noindex>
+  <PageHeader eyebrow="CUENTA" title="Mi cuenta" crumbs={[{ label: 'Mi cuenta' }]} />
+
+  <section data-account hidden class="grid grid-cols-1 items-start gap-6 bg-slate-50 px-4 pt-10 pb-24 text-slate-900 sm:px-[8%] lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div data-welcome hidden role="status" class="flex gap-3 rounded-xl border border-verde-texto/25 bg-verde-suave px-5 py-4 text-[0.9rem] text-slate-700 lg:col-span-2">
+      <Icon name="check" size={20} class="mt-0.5 flex-none text-verde-texto" />
+      <p><strong>Cuenta creada.</strong> Desde ahora tus datos se completan solos al enviar una solicitud de pedido.</p>
+    </div>
+
+    <div class="flex flex-col gap-6">
+      <div class:list={[card, 'flex flex-wrap items-center gap-5']}>
+        <span data-avatar class="flex size-16 flex-none items-center justify-center rounded-full bg-lila text-xl font-extrabold text-morado"></span>
+        <div class="min-w-0 flex-1">
+          <p class="text-[1.3rem] font-extrabold" data-name></p>
+          <p class="truncate text-[0.9rem] text-slate-500" data-email></p>
+          <p class="mt-1.5 inline-block rounded-full bg-lila-suave px-3 py-1 text-[0.75rem] font-bold text-morado-oscuro" data-perfil></p>
+        </div>
+        <button type="button" data-logout class="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-[0.85rem] font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50">
+          <Icon name="logout" size={16} /> Cerrar sesión
+        </button>
+      </div>
+
+      <div class={card}>
+        <div class="mb-5 flex items-center justify-between gap-4">
+          <h2 class="text-[1.2rem] font-bold">Mis solicitudes</h2>
+          <a href={url('/productos')} class={btn.link}>Nueva solicitud</a>
+        </div>
+        <ul data-orders class="flex flex-col divide-y divide-slate-100"></ul>
+        <div data-orders-empty hidden class="flex flex-col items-start gap-3 text-[0.9rem] text-slate-600">
+          <p>Todavía no has enviado solicitudes desde este dispositivo.</p>
+          <a href={url('/productos')} class={btn.primary}>Ver catálogo</a>
+        </div>
+        <p class="mt-5 text-[0.78rem] text-slate-400">
+          Se muestran las solicitudes enviadas desde este navegador. El estado de cada pedido te lo confirma un asesor por WhatsApp.
+        </p>
+      </div>
+    </div>
+
+    <form id="perfil" novalidate class:list={[card, 'flex flex-col gap-[18px] lg:sticky lg:top-[calc(var(--spacing-nav)+24px)]']}>
+      <h2 class="text-[1.2rem] font-bold">Mis datos</h2>
+      <div class={form.field}><label for="a-nombre" class={form.label}>Nombre y apellido <span class="text-red-500">*</span></label><input id="a-nombre" name="nombre" autocomplete="name" required class={form.input} /></div>
+      <div class={form.field}><label for="a-doc" class={form.label}>Cédula o RIF <span class="text-red-500">*</span></label><input id="a-doc" name="doc" required pattern="[VvEeJjGgPp]-?[0-9]{5,9}(-?[0-9])?" class={form.input} /></div>
+      <div class={form.field}><label for="a-tel" class={form.label}>Teléfono / WhatsApp <span class="text-red-500">*</span></label><input id="a-tel" name="telefono" type="tel" autocomplete="tel" required pattern="[+0-9 ()-]{7,}" class={form.input} /></div>
+      <div class={form.field}>
+        <label for="a-perfil" class={form.label}>Soy <span class="text-red-500">*</span></label>
+        <select id="a-perfil" name="perfil" required class:list={[form.input, 'select-arrow']}>
+          <option>Médico / Cirujano</option>
+          <option>Institución de salud</option>
+          <option>Paciente o familiar</option>
+        </select>
+      </div>
+      <div class={form.field}><label for="a-inst" class={form.label}>Clínica u hospital</label><input id="a-inst" name="institucion" autocomplete="organization" class={form.input} /></div>
+      <div class={form.field}><label for="a-ciudad" class={form.label}>Ciudad</label><input id="a-ciudad" name="ciudad" autocomplete="address-level2" class={form.input} /></div>
+      <p data-form-error hidden role="alert" class={form.error}></p>
+      <button type="submit" class={btn.submit}>GUARDAR CAMBIOS</button>
+      <p class={form.disclaimer}>El correo no se puede cambiar desde aquí. Escríbenos si necesitas actualizarlo.</p>
+    </form>
+  </section>
+</BaseLayout>
+
+<script>
+  import { auth, initials, type Account, type Perfil } from '../../scripts/auth';
+  import { getOrders, variantLabel } from '../../scripts/cart';
+  import { validateForm, showFormError, setBusy } from '../../scripts/forms';
+  import { toast } from '../../scripts/ui';
+  import { url } from '../../data/url';
+
+  const me = auth.current();
+  if (!me) location.replace(`${url('/cuenta/ingresar')}?next=${encodeURIComponent(location.pathname)}`);
+  else render(me);
+
+  function render(account: Account) {
+    document.querySelector<HTMLElement>('[data-account]')!.hidden = false;
+    document.querySelector('[data-avatar]')!.textContent = initials(account.nombre);
+    document.querySelector('[data-name]')!.textContent = account.nombre;
+    document.querySelector('[data-email]')!.textContent = account.email;
+    document.querySelector('[data-perfil]')!.textContent = account.institucion
+      ? `${account.perfil} · ${account.institucion}`
+      : account.perfil;
+    const fields: Record<string, string | undefined> = {
+      'a-nombre': account.nombre,
+      'a-doc': account.doc,
+      'a-tel': account.telefono,
+      'a-perfil': account.perfil,
+      'a-inst': account.institucion,
+      'a-ciudad': account.ciudad,
+    };
+    for (const [id, value] of Object.entries(fields)) {
+      (document.getElementById(id) as HTMLInputElement).value = value ?? '';
+    }
+  }
+
+  const params = new URLSearchParams(location.search);
+  if (params.has('bienvenida')) {
+    document.querySelector<HTMLElement>('[data-welcome]')!.hidden = false;
+    history.replaceState(null, '', location.pathname);
+  }
+
+  // Historial
+  const orders = getOrders();
+  const list = document.querySelector<HTMLElement>('[data-orders]')!;
+  const fmt = new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'short', year: 'numeric' });
+  document.querySelector<HTMLElement>('[data-orders-empty]')!.hidden = orders.length > 0;
+  for (const o of orders) {
+    const li = document.createElement('li');
+    li.className = 'relative flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4 first:pt-0 last:pb-0';
+    const units = o.items.reduce((n, i) => n + i.qty, 0);
+    const summary = o.items
+      .slice(0, 2)
+      .map((i) => {
+        const v = variantLabel(i.variant);
+        return `${i.qty} × ${i.title}${v ? ` (${v})` : ''}`;
+      })
+      .join(', ');
+    const rest = o.items.length > 2 ? ` y ${o.items.length - 2} más` : '';
+    const a = document.createElement('a');
+    a.href = `${url('/pedido')}?codigo=${encodeURIComponent(o.code)}`;
+    a.className = 'stretched-link font-mono text-[0.9rem] font-bold text-morado hover:underline';
+    a.textContent = o.code;
+    const date = document.createElement('span');
+    date.className = 'text-[0.82rem] text-slate-500';
+    date.textContent = `${fmt.format(new Date(o.createdAt))} · ${units} ${units === 1 ? 'unidad' : 'unidades'}`;
+    const detail = document.createElement('p');
+    detail.className = 'w-full text-[0.86rem] text-slate-600';
+    detail.textContent = summary + rest;
+    li.append(a, date, detail);
+    list.appendChild(li);
+  }
+
+  // Edición de datos
+  const form = document.getElementById('perfil') as HTMLFormElement;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!validateForm(form)) return;
+    const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()]));
+    setBusy(form, true, 'Guardando...');
+    try {
+      const updated = await auth.updateProfile({
+        nombre: d.nombre,
+        doc: d.doc.toUpperCase(),
+        telefono: d.telefono,
+        perfil: d.perfil as Perfil,
+        institucion: d.institucion || undefined,
+        ciudad: d.ciudad || undefined,
+      });
+      render(updated);
+      toast('Datos guardados');
+    } catch (err) {
+      showFormError(form, err instanceof Error ? err.message : 'No pudimos guardar los cambios.');
+    } finally {
+      setBusy(form, false);
+    }
+  });
+
+  document.querySelector('[data-logout]')!.addEventListener('click', async () => {
+    await auth.signOut();
+    location.href = url('/');
+  });
+</script>

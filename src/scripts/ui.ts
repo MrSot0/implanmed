@@ -1,4 +1,6 @@
 import { addItem, cartCount } from './cart';
+import { auth, initials } from './auth';
+import { url } from '../data/url';
 
 // --- Contador del carrito en la navbar ---
 function renderCount() {
@@ -10,6 +12,26 @@ function renderCount() {
 }
 renderCount();
 window.addEventListener('cart:change', renderCount);
+
+// --- Acceso a la cuenta en la navbar ---
+function renderAccount() {
+  const me = auth.current();
+  document.querySelectorAll<HTMLAnchorElement>('[data-account-link]').forEach((a) => {
+    a.href = url(me ? '/cuenta' : '/cuenta/ingresar');
+    a.setAttribute('aria-label', me ? `Mi cuenta (${me.nombre})` : 'Ingresar o crear cuenta');
+    const ini = a.querySelector<HTMLElement>('[data-account-initials]');
+    const icon = a.querySelector<HTMLElement>('[data-account-icon]');
+    const text = a.querySelector<HTMLElement>('[data-account-text]');
+    if (ini) {
+      ini.textContent = me ? initials(me.nombre) : '';
+      ini.hidden = !me;
+    }
+    if (icon) icon.hidden = !!me;
+    if (text) text.textContent = me ? 'Mi cuenta' : 'Ingresar';
+  });
+}
+renderAccount();
+window.addEventListener('auth:change', renderAccount);
 
 // --- Aviso breve ---
 let toastTimer: number | undefined;

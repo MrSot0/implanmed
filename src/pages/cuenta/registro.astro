@@ -1,0 +1,165 @@
+---
+import AuthShell from '../../components/AuthShell.astro';
+import PasswordField from '../../components/PasswordField.astro';
+import { url } from '../../data/url';
+import { btn, form, link } from '../../data/ui';
+import { PASSWORD_MIN } from '../../scripts/auth';
+
+const legend = 'mb-1 text-xs font-bold tracking-[0.14em] text-slate-400';
+---
+
+<AuthShell title="Crear cuenta" heading="Crear cuenta" intro="Te pedimos los mismos datos que en una solicitud de pedido, una sola vez.">
+  <form id="registro" novalidate class="flex flex-col gap-7">
+    <fieldset class="flex flex-col gap-[18px]">
+      <legend class={legend}>DATOS PERSONALES</legend>
+      <div class={form.field}>
+        <label for="r-nombre" class={form.label}>Nombre y apellido <span class="text-red-500">*</span></label>
+        <input id="r-nombre" name="nombre" autocomplete="name" required class={form.input} />
+      </div>
+      <div class={form.row}>
+        <div class={form.field}>
+          <label for="r-doc" class={form.label}>Cédula o RIF <span class="text-red-500">*</span></label>
+          <input id="r-doc" name="doc" required pattern="[VvEeJjGgPp]-?[0-9]{5,9}(-?[0-9])?" placeholder="V-12345678" class={form.input} />
+        </div>
+        <div class={form.field}>
+          <label for="r-tel" class={form.label}>Teléfono / WhatsApp <span class="text-red-500">*</span></label>
+          <input id="r-tel" name="telefono" type="tel" autocomplete="tel" required pattern="[+0-9 ()-]{7,}" placeholder="0424 000 0000" class={form.input} />
+        </div>
+      </div>
+      <div class={form.field}>
+        <label for="r-email" class={form.label}>Correo <span class="text-red-500">*</span></label>
+        <input id="r-email" name="email" type="email" autocomplete="email" required class={form.input} />
+      </div>
+    </fieldset>
+
+    <fieldset class="flex flex-col gap-[18px]">
+      <legend class={legend}>PERFIL</legend>
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Soy">
+        {
+          ['Médico / Cirujano', 'Institución de salud', 'Paciente o familiar'].map((p, i) => (
+            <label class="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-slate-200 px-3.5 py-3 text-[0.88rem] font-semibold text-slate-700 transition has-checked:border-morado has-checked:bg-lila-suave has-checked:text-morado-oscuro">
+              <input type="radio" name="perfil" value={p} required checked={i === 0} class="size-4 accent-morado" />
+              {p}
+            </label>
+          ))
+        }
+      </div>
+      <div class={form.row}>
+        <div class={form.field}>
+          <label for="r-inst" class={form.label} data-inst-label>Clínica u hospital</label>
+          <input id="r-inst" name="institucion" autocomplete="organization" class={form.input} />
+        </div>
+        <div class={form.field}>
+          <label for="r-ciudad" class={form.label}>Ciudad</label>
+          <input id="r-ciudad" name="ciudad" value="Maracaibo" autocomplete="address-level2" class={form.input} />
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="flex flex-col gap-[18px]">
+      <legend class={legend}>SEGURIDAD</legend>
+      <PasswordField id="r-pass" label="Contraseña" autocomplete="new-password" minlength={PASSWORD_MIN} hint={`Mínimo ${PASSWORD_MIN} caracteres, con letras y números.`}>
+        <div class="flex items-center gap-3" aria-live="polite">
+          <div class="grid flex-1 grid-cols-4 gap-1" data-meter data-score="0">
+            {[1, 2, 3, 4].map((n) => <span data-bar={n} class="h-1.5 rounded-full bg-slate-200 transition-colors"></span>)}
+          </div>
+          <span data-meter-label class="w-16 text-right text-[0.78rem] font-semibold text-slate-500"></span>
+        </div>
+      </PasswordField>
+      <PasswordField id="r-pass2" label="Repite la contraseña" autocomplete="new-password" />
+    </fieldset>
+
+    <label class="flex items-start gap-2.5 text-[0.88rem] leading-normal text-slate-700">
+      <input type="checkbox" required id="r-acepto" class="mt-0.5 size-4 flex-none accent-morado" />
+      <span>Acepto los <a class={link} href={url('/legal/terminos')} target="_blank">términos</a> y la <a class={link} href={url('/legal/privacidad')} target="_blank">política de privacidad</a>.</span>
+    </label>
+    <p data-form-error hidden role="alert" class={form.error}></p>
+    <button type="submit" class={btn.submit}>CREAR CUENTA</button>
+  </form>
+  <p class="border-t border-slate-100 pt-5 text-center text-[0.9rem] text-slate-600">
+    ¿Ya tienes cuenta? <a href={url('/cuenta/ingresar')} data-keep-next class="font-bold text-morado hover:underline">Ingresa</a>
+  </p>
+</AuthShell>
+
+<script>
+  import { auth, AuthError, nextPath, passwordProblem, passwordScore, type Perfil } from '../../scripts/auth';
+  import { validateForm, showFormError, setBusy } from '../../scripts/forms';
+  import { url } from '../../data/url';
+
+  const done = nextPath(url('/cuenta'));
+  if (auth.current()) location.replace(done);
+  const next = new URLSearchParams(location.search).get('next');
+  if (next) document.querySelectorAll<HTMLAnchorElement>('[data-keep-next]').forEach((a) => (a.search = `?next=${encodeURIComponent(next)}`));
+
+  const form = document.getElementById('registro') as HTMLFormElement;
+  const pass = document.getElementById('r-pass') as HTMLInputElement;
+  const pass2 = document.getElementById('r-pass2') as HTMLInputElement;
+  const inst = document.getElementById('r-inst') as HTMLInputElement;
+  const instLabel = document.querySelector<HTMLElement>('[data-inst-label]')!;
+
+  // Medidor de fuerza
+  const LEVELS = [
+    { label: '', color: '' },
+    { label: 'Débil', color: 'bg-red-500' },
+    { label: 'Regular', color: 'bg-coral' },
+    { label: 'Buena', color: 'bg-azul' },
+    { label: 'Fuerte', color: 'bg-verde' },
+  ];
+  const bars = document.querySelectorAll<HTMLElement>('[data-bar]');
+  const meterLabel = document.querySelector<HTMLElement>('[data-meter-label]')!;
+  function renderMeter() {
+    const score = pass.value ? Math.max(1, passwordScore(pass.value)) : 0;
+    const level = LEVELS[score];
+    bars.forEach((b, i) => {
+      b.className = `h-1.5 rounded-full transition-colors ${i < score ? level.color : 'bg-slate-200'}`;
+    });
+    meterLabel.textContent = level.label;
+  }
+
+  function checkPasswords() {
+    pass.setCustomValidity(pass.value ? passwordProblem(pass.value) : '');
+    pass2.setCustomValidity(pass2.value && pass2.value !== pass.value ? 'Las contraseñas no coinciden.' : '');
+  }
+  pass.addEventListener('input', () => (renderMeter(), checkPasswords()));
+  pass2.addEventListener('input', checkPasswords);
+
+  // Para instituciones el nombre del centro es obligatorio.
+  function syncPerfil() {
+    const perfil = new FormData(form).get('perfil');
+    const required = perfil === 'Institución de salud';
+    inst.required = required;
+    instLabel.innerHTML = required ? 'Nombre de la institución <span class="text-red-500">*</span>' : 'Clínica u hospital';
+  }
+  form.querySelectorAll('input[name="perfil"]').forEach((r) => r.addEventListener('change', syncPerfil));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    checkPasswords();
+    if (!validateForm(form)) return;
+    const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()]));
+    setBusy(form, true, 'Creando cuenta...');
+    try {
+      await auth.signUp(
+        {
+          nombre: d.nombre,
+          doc: d.doc.toUpperCase(),
+          telefono: d.telefono,
+          email: d.email,
+          perfil: d.perfil as Perfil,
+          institucion: d.institucion || undefined,
+          ciudad: d.ciudad || undefined,
+        },
+        pass.value,
+      );
+      location.href = done === url('/cuenta') ? `${url('/cuenta')}?bienvenida=1` : done;
+    } catch (err) {
+      setBusy(form, false);
+      if (err instanceof AuthError && err.code === 'email-in-use') {
+        const email = document.getElementById('r-email') as HTMLInputElement;
+        email.setAttribute('aria-invalid', 'true');
+        email.focus();
+      }
+      showFormError(form, err instanceof AuthError ? err.message : 'No pudimos crear la cuenta. Intenta de nuevo.');
+    }
+  });
+</script>

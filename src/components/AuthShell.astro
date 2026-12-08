@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from './Icon.astro';
+import { form } from '../data/ui';
+
+interface Props {
+  title: string;
+  heading: string;
+  intro: string;
+}
+const { title, heading, intro } = Astro.props;
+
+const beneficios = [
+  { icon: 'clipboard', title: 'Pide más rápido', text: 'Tus datos y los de tu clínica se completan solos en cada solicitud.' },
+  { icon: 'clock', title: 'Historial de solicitudes', text: 'Consulta qué pediste, cuándo y con qué código, para repetir o dar seguimiento.' },
+  { icon: 'users', title: 'Atención por perfil', text: 'Un asesor te atiende según seas cirujano, institución o paciente.' },
+] as const;
+---
+
+<BaseLayout title={title} noindex>
+  <section
+    class="grid min-h-[calc(100svh-var(--spacing-nav))] grid-cols-1 bg-slate-50 pt-nav text-slate-900 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+  >
+    <aside
+      class="hidden bg-tinta bg-[radial-gradient(900px_400px_at_0%_0%,rgb(123_45_139/0.35),transparent_60%)] px-[8%] py-16 text-white lg:block"
+    >
+      <div class="flex flex-col gap-10 lg:sticky lg:top-[calc(var(--spacing-nav)+64px)]">
+      <div>
+        <p class="mb-3 text-xs font-bold tracking-[0.18em] text-morado-rosa">CUENTA DE CLIENTE</p>
+        <p class="text-[2rem] leading-tight font-extrabold tracking-[-0.02em]">Tus pedidos de implantes, en un solo lugar.</p>
+      </div>
+      <ul class="flex flex-col gap-6">
+        {
+          beneficios.map((b) => (
+            <li class="flex gap-4">
+              <span class="flex size-10 flex-none items-center justify-center rounded-xl bg-white/8 text-morado-rosa">
+                <Icon name={b.icon} size={20} />
+              </span>
+              <span>
+                <strong class="block text-[0.95rem]">{b.title}</strong>
+                <span class="text-[0.88rem] leading-relaxed text-slate-400">{b.text}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      </div>
+    </aside>
+
+    <div class="flex items-start justify-center px-4 py-10 sm:px-[8%] sm:py-16 lg:items-center lg:px-[10%]">
+      <div class="flex w-full max-w-[560px] flex-col gap-5">
+        <div data-auth-demo hidden class="flex gap-3 rounded-xl border border-amarillo-texto/30 bg-amarillo-suave px-4 py-3 text-[0.85rem] leading-relaxed text-slate-700">
+          <Icon name="info" size={18} class="mt-0.5 flex-none text-amarillo-texto" />
+          <p>
+            <strong>Modo demostración.</strong> Las cuentas todavía no se guardan en nuestros servidores: viven solo en este
+            navegador. No uses una contraseña que uses en otros sitios.
+          </p>
+        </div>
+        <div class:list={[form.card, 'flex flex-col gap-6']}>
+          <header>
+            <h1 class="text-[1.6rem] font-extrabold tracking-[-0.01em] text-slate-900">{heading}</h1>
+            <p class="mt-1.5 text-[0.92rem] text-slate-500">{intro}</p>
+          </header>
+          <slot />
+        </div>
+        <slot name="after" />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { auth } from '../scripts/auth';
+  if (auth.mode === 'demo') document.querySelector<HTMLElement>('[data-auth-demo]')!.hidden = false;
+</script>

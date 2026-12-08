@@ -1,0 +1,68 @@
+---
+import AuthShell from '../../components/AuthShell.astro';
+import PasswordField from '../../components/PasswordField.astro';
+import { url } from '../../data/url';
+import { btn, form, link } from '../../data/ui';
+---
+
+<AuthShell title="Ingresar" heading="Ingresar" intro="Accede para pedir con tus datos guardados y ver tus solicitudes.">
+  <form id="login" novalidate class="flex flex-col gap-[18px]">
+    <div class={form.field}>
+      <label for="l-email" class={form.label}>Correo <span class="text-red-500">*</span></label>
+      <input id="l-email" name="email" type="email" autocomplete="email" required class={form.input} />
+    </div>
+    <PasswordField id="l-pass" label="Contraseña" autocomplete="current-password" />
+    <div class="flex flex-wrap items-center justify-between gap-3 text-[0.88rem]">
+      <label class="flex items-center gap-2 text-slate-700">
+        <input type="checkbox" name="remember" checked class="size-4 accent-morado" /> Mantener la sesión abierta
+      </label>
+      <a href={url('/cuenta/recuperar')} data-keep-email class={link}>¿Olvidaste tu contraseña?</a>
+    </div>
+    <p data-form-error hidden role="alert" class={form.error}></p>
+    <button type="submit" class={btn.submit}>INGRESAR</button>
+  </form>
+  <p class="border-t border-slate-100 pt-5 text-center text-[0.9rem] text-slate-600">
+    ¿Primera vez? <a href={url('/cuenta/registro')} data-keep-next class="font-bold text-morado hover:underline">Crea tu cuenta</a>
+  </p>
+  <p slot="after" class={form.disclaimer}>
+    También puedes pedir sin cuenta desde <a class={link} href={url('/carrito')}>tu solicitud</a>.
+  </p>
+</AuthShell>
+
+<script>
+  import { auth, AuthError, nextPath } from '../../scripts/auth';
+  import { validateForm, showFormError, setBusy } from '../../scripts/forms';
+  import { url } from '../../data/url';
+
+  const done = nextPath(url('/cuenta'));
+  if (auth.current()) location.replace(done);
+
+  // Conserva ?next= y el correo al saltar a registro o recuperación.
+  const params = new URLSearchParams(location.search);
+  const email = document.getElementById('l-email') as HTMLInputElement;
+  email.value = params.get('email') ?? '';
+  const next = params.get('next');
+  if (next) document.querySelectorAll<HTMLAnchorElement>('[data-keep-next]').forEach((a) => (a.search = `?next=${encodeURIComponent(next)}`));
+  document.querySelector<HTMLAnchorElement>('[data-keep-email]')!.addEventListener('click', (e) => {
+    const a = e.currentTarget as HTMLAnchorElement;
+    if (email.value) a.search = `?email=${encodeURIComponent(email.value)}`;
+  });
+
+  const form = document.getElementById('login') as HTMLFormElement;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!validateForm(form)) return;
+    const data = new FormData(form);
+    setBusy(form, true, 'Ingresando...');
+    try {
+      await auth.signIn(String(data.get('email')), String(data.get('l-pass')), data.get('remember') === 'on');
+      location.href = done;
+    } catch (err) {
+      setBusy(form, false);
+      showFormError(form, err instanceof AuthError ? err.message : 'No pudimos ingresar. Intenta de nuevo.');
+      const pass = document.getElementById('l-pass') as HTMLInputElement;
+      pass.value = '';
+      pass.focus();
+    }
+  });
+</script>

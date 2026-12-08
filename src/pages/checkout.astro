@@ -9,7 +9,15 @@ import { btn, form, link } from '../data/ui';
 <BaseLayout title="Enviar solicitud" noindex>
   <PageHeader eyebrow="PEDIDO" title="Datos para el presupuesto" crumbs={[{ label: 'Mi solicitud', href: '/carrito' }, { label: 'Enviar' }]} />
 
-  <section class="grid grid-cols-1 items-start gap-8 bg-slate-50 px-4 pt-12 pb-24 text-slate-900 sm:px-[8%] lg:grid-cols-[minmax(0,1fr)_340px]">
+  <div class="bg-slate-50 px-4 pt-8 sm:px-[8%]">
+    <p data-account-hint class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-[0.9rem] text-slate-700">
+      <Icon name="user" size={18} class="text-morado" />
+      <span data-hint-guest>¿Ya tienes cuenta? <a data-login class={link} href={url('/cuenta/ingresar')}>Ingresa</a> y completamos tus datos.</span>
+      <span data-hint-user hidden>Completamos tus datos desde tu cuenta. Revísalos antes de enviar.</span>
+    </p>
+  </div>
+
+  <section class="grid grid-cols-1 items-start gap-8 bg-slate-50 px-4 pt-6 pb-24 text-slate-900 sm:px-[8%] lg:grid-cols-[minmax(0,1fr)_340px]">
     <form id="checkout" novalidate class:list={[form.card, 'flex flex-col gap-5']}>
       <fieldset class="flex flex-col gap-[18px]">
         <legend class:list={[form.title, 'mb-[18px]']}>Quién solicita</legend>
@@ -92,6 +100,7 @@ import { btn, form, link } from '../data/ui';
 <script>
   import { getCart, clearCart, newOrderCode, orderMessage, saveOrder, variantLabel } from '../scripts/cart';
   import { validateForm } from '../scripts/forms';
+  import { auth } from '../scripts/auth';
   import { SITE } from '../data/site';
   import { url } from '../data/url';
 
@@ -114,6 +123,29 @@ import { btn, form, link } from '../data/ui';
   }
 
   const form = document.getElementById('checkout') as HTMLFormElement;
+
+  // Con sesión iniciada, se completan los datos guardados en la cuenta.
+  const me = auth.current();
+  if (me) {
+    const prefill: Record<string, string | undefined> = {
+      'c-nombre': me.nombre,
+      'c-doc': me.doc,
+      'c-tel': me.telefono,
+      'c-mail': me.email,
+      'c-perfil': me.perfil,
+      'c-inst': me.institucion,
+      'c-ciudad': me.ciudad,
+    };
+    for (const [id, value] of Object.entries(prefill)) {
+      const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement;
+      if (value && !el.value.trim()) el.value = value;
+      else if (value && id === 'c-ciudad') el.value = value;
+    }
+    document.querySelector<HTMLElement>('[data-hint-guest]')!.hidden = true;
+    document.querySelector<HTMLElement>('[data-hint-user]')!.hidden = false;
+  } else {
+    document.querySelector<HTMLAnchorElement>('[data-login]')!.search = `?next=${encodeURIComponent(location.pathname)}`;
+  }
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!validateForm(form)) return;
